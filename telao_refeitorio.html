@@ -46,7 +46,8 @@
         #aguardando { font-size: 20px; color: #7f8c8d; font-weight: 600; z-index: 20; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: none; }
         #barraProgressoContainer { position: absolute; bottom: 0; left: 0; width: 100%; height: 10px; background: rgba(255,255,255,0.1); z-index: 20; }
         #barraProgresso { height: 100%; width: 0%; background: linear-gradient(to right, #2894f9, #002061); }
-        #iframeCardapio { width: 100%; height: 100%; border: none; background: #ffffff; }
+        #iframeCardapio { width: 100%; height: 100%; border: none; background: #ffffff; display: none; }
+        #imgCardapio { width: 100%; height: 100%; object-fit: contain; background: #000000; display: none; }
     </style>
 </head>
 <body data-transicao="fade">
@@ -66,6 +67,7 @@
 
             <div class="container-master escondido" id="camadaCardapio">
                 <iframe id="iframeCardapio" src="about:blank"></iframe>
+                <img id="imgCardapio" src="" alt="Cardápio">
             </div>
 
             <div class="container-master escondido" id="camadaImagem1">
@@ -94,7 +96,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
-        import { getFirestore, collection, query, where, onSnapshot, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+        import { getFirestore, collection, onSnapshot, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyB8ZK0jSY-1E9y90TLfznxi9PI8mf_bJuc",
@@ -240,6 +242,18 @@
         setInterval(atualizarRelogio, 1000);
         atualizarRelogio();
 
+        const camadaCardapio = document.getElementById('camadaCardapio');
+        const iframeCardapio = document.getElementById('iframeCardapio');
+        const imgCardapio = document.getElementById('imgCardapio');
+        const camadaImagem1 = document.getElementById('camadaImagem1');
+        const camadaImagem2 = document.getElementById('camadaImagem2');
+        const camadaVideo = document.getElementById('camadaVideo');
+        const videoPainel = document.getElementById('videoPainel');
+        const camadaTexto = document.getElementById('camadaTexto');
+        const textoDoComunicado = document.getElementById('textoDoComunicado');
+        const aguardando = document.getElementById('aguardando');
+        const barraProgresso = document.getElementById('barraProgresso');
+
         let todosComunicados = [];
         let comunicadosAtivos = [];
         let indexCom = -1;
@@ -252,43 +266,46 @@
         let dataUltimoRefresh = null;
         let toggleImgLayer = 1;
 
-        setInterval(() => {
-            const agora = getAgoraBrasilia();
-            if (agora.diaSemana === 1 && agora.hora === 7 && agora.min === 0) {
-                if (dataUltimoRefresh !== agora.hojeISO) {
-                    dataUltimoRefresh = agora.hojeISO;
-                    const baseUrl = linkCardapio.split('?')[0];
-                    document.getElementById('iframeCardapio').src = baseUrl + "?v=" + Date.now();
-                }
-            }
-        }, 10000);
+        function ehLinkImagem(url) {
+            if (!url) return false;
+            const u = url.trim().toLowerCase();
+            if (/\.(jpg|jpeg|png|webp|gif|bmp|avif)(\?.*)?$/i.test(u)) return true;
+            if (u.includes('i.ibb.co') || u.includes('i.imgur.com') || u.includes('firebasestorage.googleapis.com') || u.includes('res.cloudinary.com')) return true;
+            return false;
+        }
 
-        onSnapshot(doc(db, "controle_tv", "status_transicao"), (docSnap) => {
-            if(docSnap.exists() && docSnap.data().efeito) {
-                document.body.setAttribute('data-transicao', docSnap.data().efeito);
+        function adicionarCacheBuster(url) {
+            if (!url) return "";
+            const limpo = url.trim();
+            const sep = limpo.includes('?') ? '&' : '?';
+            return `${limpo}${sep}v=${Date.now()}`;
+        }
+
+        function atualizarMidiaCardapio() {
+            const urlLimpa = (linkCardapio || "").trim();
+            if (!urlLimpa) return;
+            const urlFresca = adicionarCacheBuster(urlLimpa);
+
+            if (ehLinkImagem(urlLimpa)) {
+                iframeCardapio.style.display = 'none';
+                iframeCardapio.src = 'about:blank';
+                const pre = new Image();
+                pre.onload = () => {
+                    imgCardapio.src = urlFresca;
+                    imgCardapio.style.display = 'block';
+                };
+                pre.onerror = () => {
+                    imgCardapio.src = urlLimpa;
+                    imgCardapio.style.display = 'block';
+                };
+                pre.src = urlFresca;
             } else {
-                document.body.setAttribute('data-transicao', 'fade');
+                imgCardapio.style.display = 'none';
+                imgCardapio.removeAttribute('src');
+                iframeCardapio.style.display = 'block';
+                iframeCardapio.src = urlFresca;
             }
-        });
-
-        onSnapshot(doc(db, "controle_tv", "status_refeitorio"), (docSnap) => {
-            if(docSnap.exists() && docSnap.data().link_cardapio) {
-                linkCardapio = docSnap.data().link_cardapio;
-                document.getElementById('iframeCardapio').src = linkCardapio;
-            } else {
-                document.getElementById('iframeCardapio').src = linkCardapio;
-            }
-        });
-
-        const camadaCardapio = document.getElementById('camadaCardapio');
-        const camadaImagem1 = document.getElementById('camadaImagem1');
-        const camadaImagem2 = document.getElementById('camadaImagem2');
-        const camadaVideo = document.getElementById('camadaVideo');
-        const videoPainel = document.getElementById('videoPainel');
-        const camadaTexto = document.getElementById('camadaTexto');
-        const textoDoComunicado = document.getElementById('textoDoComunicado');
-        const aguardando = document.getElementById('aguardando');
-        const barraProgresso = document.getElementById('barraProgresso');
+        }
 
         function otimizarUrlVideo(url) {
             if (!url) return "";
@@ -317,8 +334,34 @@
                 const img2 = document.getElementById('imgPainel2');
                 if (img2) img2.removeAttribute('src');
             }
+            atualizarMidiaCardapio();
         }
         setInterval(limparCacheMorto, 1200000);
+
+        setInterval(() => {
+            const agora = getAgoraBrasilia();
+            if (agora.diaSemana === 1 && agora.hora === 7 && agora.min === 0) {
+                if (dataUltimoRefresh !== agora.hojeISO) {
+                    dataUltimoRefresh = agora.hojeISO;
+                    atualizarMidiaCardapio();
+                }
+            }
+        }, 10000);
+
+        onSnapshot(doc(db, "controle_tv", "status_transicao"), (docSnap) => {
+            if(docSnap.exists() && docSnap.data().efeito) {
+                document.body.setAttribute('data-transicao', docSnap.data().efeito);
+            } else {
+                document.body.setAttribute('data-transicao', 'fade');
+            }
+        });
+
+        onSnapshot(doc(db, "controle_tv", "status_refeitorio"), (docSnap) => {
+            if(docSnap.exists() && docSnap.data().link_cardapio) {
+                linkCardapio = docSnap.data().link_cardapio.trim();
+            }
+            atualizarMidiaCardapio();
+        });
 
         function verificarExpirado(data, hojeISO, horaAtual) {
             if (data.data_fim) {
@@ -524,6 +567,7 @@
                 toggleImgLayer = toggleImgLayer === 1 ? 2 : 1;
                 const camadaAtual = toggleImgLayer === 1 ? camadaImagem1 : camadaImagem2;
                 const imgAtual = document.getElementById('imgPainel' + toggleImgLayer);
+                const urlImagemFresca = adicionarCacheBuster(com.url_imagem || com.url_thumb);
                 
                 let imgPreload = new Image();
                 timerCarregamento = setTimeout(() => { imgPreload = null; decidirProximo(); }, 8000); 
@@ -531,7 +575,7 @@
                 imgPreload.onload = () => {
                     clearTimeout(timerCarregamento);
                     imgAtual.classList.add('modo-arte'); 
-                    imgAtual.src = com.url_imagem || com.url_thumb;
+                    imgAtual.src = urlImagemFresca;
                     
                     transitarPara(camadaAtual);
                     animarBarra(tempoTextoArte); 
@@ -539,7 +583,7 @@
                     imgPreload = null;
                 };
                 imgPreload.onerror = () => { clearTimeout(timerCarregamento); imgPreload = null; setTimeout(decidirProximo, 1000); };
-                imgPreload.src = com.url_imagem || com.url_thumb;
+                imgPreload.src = urlImagemFresca;
             } else { 
                 textoDoComunicado.innerText = com.texto;
                 transitarPara(camadaTexto);
