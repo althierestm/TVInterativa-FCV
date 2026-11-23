@@ -319,7 +319,6 @@
         <h1 id="tituloPrincipal">Moderação TV FCV</h1>
         <p id="subtituloPrincipal">Gerencie os comunicados e as mídias da TV.</p>
 
-        <!-- SEÇÃO MODO FESTA -->
         <div id="secaoFesta" class="secao-admin">
             
             <div class="glass-panel" style="max-width: 800px; margin: 0 auto 25px auto;">
@@ -362,7 +361,7 @@
                 </div>
                 <div class="upload-row">
                     <label>Aviso / Mensagem de Privacidade:</label>
-                    <input type="text" id="inpAvisoFesta" placeholder="Ex: ⚠️ Suas fotos aparecerão ao vivo no painel..." style="background:#1a1a2e; border:1px solid #0f3460; color:white; padding:10px; border-radius:6px; width:100%; font-family:'Montserrat', sans-serif;">
+                    <input type="text" id="inpAvisoFesta" placeholder="Ex: Suas fotos aparecerão ao vivo no painel..." style="background:#1a1a2e; border:1px solid #0f3460; color:white; padding:10px; border-radius:6px; width:100%; font-family:'Montserrat', sans-serif;">
                 </div>
                 <div style="display:flex; gap:15px; align-items: center; margin-bottom: 15px; width: 100%;">
                     <div style="flex:1;">
@@ -420,7 +419,6 @@
             </div>
         </div>
 
-        <!-- SEÇÃO NORMAL (DIA A DIA) -->
         <div id="secaoNormal" class="secao-admin">
             <h2 class="comunicado-titulo">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
@@ -456,9 +454,9 @@
                 </label>
             </div>
             <div class="glass-panel">
-                <div class="text-left">
+                <div class="text-left" style="width: 100%;">
                     <h3>Link do Cardápio</h3>
-                    <p>O que aparece como padrão no refeitório.</p>
+                    <p>O que aparece como padrão no refeitório (link de página ou link direto da foto).</p>
                     <input type="text" id="inputLinkCardapio" placeholder="http://fcvconnect/fcvnow/cardapio/semana" style="width: 100%; padding: 8px; margin-top: 8px; border-radius: 6px; border: 1px solid #7f8c8d; background: #2c3e50; color: white; box-sizing: border-box;">
                     <button id="btnSalvarCardapio" style="background: #2ecc71; color: white; border: none; padding: 8px 15px; border-radius: 4px; margin-top: 5px; font-weight: bold; cursor: pointer; font-size: 11px;">Atualizar Link</button>
                 </div>
@@ -817,6 +815,12 @@
                 if(docSnap.exists() && docSnap.data().link_cardapio) document.getElementById('inputLinkCardapio').value = docSnap.data().link_cardapio;
             });
 
+            document.getElementById('btnSalvarCardapio').onclick = async () => {
+                const link = document.getElementById('inputLinkCardapio').value.trim();
+                await setDoc(doc(db, "controle_tv", "status_refeitorio"), { link_cardapio: link, atualizado_em: Date.now() }, { merge: true });
+                alert("Link do cardápio atualizado na TV Refeitório!");
+            };
+
             toggleClima.onchange = async (e) => { await setDoc(doc(db, "controle_tv", "status_clima"), { mostrar_clima: e.target.checked }, { merge: true }); };
             toggleClimaPonto2.onchange = async (e) => { await setDoc(doc(db, "controle_tv", "status_clima"), { mostrar_clima_ponto2: e.target.checked }, { merge: true }); };
             toggleFotos.onchange = async (e) => { await setDoc(doc(db, "controle_tv", "status"), { mostrar_fotos: e.target.checked }, { merge: true }); };
@@ -1082,7 +1086,7 @@
                     if(dados.exibir_ponto2 === true) badgesLocais += '<span style="background:#e67e22; color:white; padding:2px 6px; border-radius:4px; font-size:9px; margin-right:4px;">Ponto 2</span>';
                     if(dados.exibir_refeitorio === true) badgesLocais += '<span style="background:#8e44ad; color:white; padding:2px 6px; border-radius:4px; font-size:9px; margin-right:4px;">Refeitório</span>';
                     const ativoChecked = dados.ativo !== false ? 'checked' : ''; 
-                    div.innerHTML = `<div style="display:flex; align-items:center; flex:1; gap:10px; overflow:hidden;"><span class="drag-handle" title="Arrastar para reordenar">☰</span>${midiaHtml}<div class="info-com"><strong>${dados.nome || 'Comunicado Antigo'}</strong><div style="margin-top:2px;">${badgesLocais}<span>📅 ${periodo}</span></div></div></div><div class="acoes-com"><label class="ios-switch ios-switch-sm" title="Ligar/Desligar na TV"><input type="checkbox" onchange="alterarAtivoComNormal('${dados.id}', this.checked)" ${ativoChecked}><span class="slider"></span></label><button class="btn-editar-com" onclick="prepararEdicaoNormal('${dados.id}')">Editar</button><button class="btn-remover-com" onclick="excluirComunicadoNormal('${dados.id}')">Excluir</button></div>`;
+                    div.innerHTML = `<div style="display:flex; align-items:center; flex:1; gap:10px; overflow:hidden;"><span class="drag-handle" title="Arrastar para reordenar">☰</span>${midiaHtml}<div class="info-com"><strong>${dados.nome || 'Comunicado Antigo'}</strong><div style="margin-top:2px;">${badgesLocais}<span>${periodo}</span></div></div></div><div class="acoes-com"><label class="ios-switch ios-switch-sm" title="Ligar/Desligar na TV"><input type="checkbox" onchange="alterarAtivoComNormal('${dados.id}', this.checked)" ${ativoChecked}><span class="slider"></span></label><button class="btn-editar-com" onclick="prepararEdicaoNormal('${dados.id}')">Editar</button><button class="btn-remover-com" onclick="excluirComunicadoNormal('${dados.id}')">Excluir</button></div>`;
                     listaComunicados.appendChild(div);
                 });
 
