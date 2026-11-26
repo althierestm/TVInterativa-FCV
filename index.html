@@ -75,7 +75,7 @@
         <select id="setorInput" class="select-setor">
             <option value="" disabled selected>Selecione seu setor*</option>
         </select>
-        <div class="obs">Nome e setor podem ser exibidos no painel de LED.</div>
+        <div class="obs">Nome e setor não serão exibidos no painel de LED.</div>
         
         <div class="botoes-acao">
             <button class="btn-acao" id="btnCamera">Abrir Câmera</button>
@@ -115,7 +115,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
-        import { getFirestore, collection, addDoc, serverTimestamp, getDocs, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+        import { getFirestore, collection, serverTimestamp, getDocs, doc, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyB8ZK0jSY-1E9y90TLfznxi9PI8mf_bJuc",
@@ -186,6 +186,7 @@
         let modoFestaAtivo = false;
         let moderacaoAtiva = true;
         let unsubTextos = null;
+        let filaEnvioLocal = Promise.resolve();
 
         const molduraPreview = document.getElementById('molduraPreview');
         const container = document.getElementById('mainContainer');
@@ -300,7 +301,94 @@
         inputCamera.addEventListener('change', processarArquivo);
         inputGaleria.addEventListener('change', processarArquivo);
 
-        btnEnviar.addEventListener('click', async () => {
+        async function executarEnvioSequencial(nome, setorInputVal, arquivoParaEnviar, isModoFesta, isModeracaoAtiva) {
+            mensagem.innerText = "Aguardando vez na fila de envio...";
+            mensagem.style.color = "orange";
+
+            if (!ipDispositivo) {
+                await obterIpAutomatico();
+            }
+
+            mensagem.innerText = isModoFesta ? "A enviar foto ao vivo..." : "A enviar arquivo...";
+
+            const formData = new FormData();
+            formData.append("image", arquivoParaEnviar);
+
+            const respostaImgBB = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
+                method: 'POST',
+                body: formData
+            });
+            const dadosImgBB = await respostaImgBB.json();
+            
+            if (!dadosImgBB || !dadosImgBB.success) {
+                throw new Error("Erro do ImgBB");
+            }
+
+            mensagem.innerText = "Reservando número exclusivo na fila...";
+            const colecaoAlvo = isModoFesta ? "fotos_festa" : "fotos_criancas";
+
+            const querySnapshot = await getDocs(collection(db, colecaoAlvo));
+            let maxExistente = 0;
+            querySnapshot.forEach((docSnap) => {
+                const dados = docSnap.data();
+                const num = Number(dados.numeroFila);
+                if (!isNaN(num) && num < 100000 && num > maxExistente) {
+                    maxExistente = num;
+                }
+            });
+
+            const contadorRef = doc(db, "contadores_fila", colecaoAlvo);
+            const novoFotoRef = doc(collection(db, colecaoAlvo));
+            const statusFinal = (isModoFesta && !isModeracaoAtiva) ? "aprovado" : "pendente";
+
+            const meuNumeroFila = await runTransaction(db, async (transaction) => {
+                const contadorSnap = await transaction.get(contadorRef);
+                let ultimoNumero = maxExistente;
+                if (contadorSnap.exists() && typeof contadorSnap.data().ultimo === "number") {
+                    ultimoNumero = Math.max(ultimoNumero, contadorSnap.data().ultimo);
+                }
+                const proximoNumero = ultimoNumero + 1;
+
+                transaction.set(contadorRef, {
+                    ultimo: proximoNumero,
+                    atualizado_em: serverTimestamp()
+                }, { merge: true });
+
+                transaction.set(novoFotoRef, {
+                    nome: nome,
+                    setor: setorInputVal,
+                    ip: ipDispositivo || "Não identificado",
+                    url_imagem: dadosImgBB.data.url,
+                    url_thumb: dadosImgBB.data.thumb.url,
+                    numeroFila: proximoNumero,
+                    status: statusFinal,
+                    timestamp: serverTimestamp()
+                });
+
+                return proximoNumero;
+            });
+
+            if (isModoFesta) {
+                if (isModeracaoAtiva) {
+                    mensagem.innerHTML = `✅ Sucesso! Aguarde sua vez no telão. A sua foto passará por moderação antes de aparecer.<br><span class="senha-destaque">Sua Foto é a Nº ${meuNumeroFila}</span>`;
+                } else {
+                    mensagem.innerHTML = `✅ Sucesso! Aguarde sua vez no telão.<br><span class="senha-destaque">Sua Foto é a Nº ${meuNumeroFila}</span>`;
+                }
+            } else {
+                mensagem.innerHTML = `✅ Sucesso! Aguarde sua vez na TV:<br><span class="senha-destaque">Sua Foto é a Nº ${meuNumeroFila}</span>`;
+            }
+            
+            mensagem.style.color = "green";
+            
+            document.getElementById('nomeInput').value = "";
+            document.getElementById('setorInput').value = "";
+            document.getElementById('chkTermos').checked = false;
+            boxTermos.style.display = 'none';
+            arquivoSelecionado = null;
+            previewContainer.style.display = 'none';
+        }
+
+        btnEnviar.addEventListener('click', () => {
             const nome = document.getElementById('nomeInput').value.trim();
             const setorInputVal = document.getElementById('setorInput').value;
             const aceitouTermos = document.getElementById('chkTermos').checked;
@@ -323,83 +411,24 @@
                 return;
             }
 
-            mensagem.innerText = modoFestaAtivo ? "A enviar foto ao vivo..." : "A enviar arquivo...";
-            mensagem.style.color = "orange";
+            const arquivoSnapshot = arquivoSelecionado;
+            const festaSnapshot = modoFestaAtivo;
+            const moderacaoSnapshot = moderacaoAtiva;
+
             btnEnviar.disabled = true;
+            mensagem.innerText = "Aguardando vez na fila de envio...";
+            mensagem.style.color = "orange";
 
-            if (!ipDispositivo) {
-                await obterIpAutomatico();
-            }
-
-            const formData = new FormData();
-            formData.append("image", arquivoSelecionado);
-
-            try {
-                const respostaImgBB = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
-                    method: 'POST',
-                    body: formData
+            filaEnvioLocal = filaEnvioLocal
+                .then(() => executarEnvioSequencial(nome, setorInputVal, arquivoSnapshot, festaSnapshot, moderacaoSnapshot))
+                .catch((erro) => {
+                    console.error(erro);
+                    mensagem.innerText = "Ocorreu um erro ao enviar. Tente novamente.";
+                    mensagem.style.color = "red";
+                })
+                .finally(() => {
+                    btnEnviar.disabled = false;
                 });
-                const dadosImgBB = await respostaImgBB.json();
-                
-                if (!dadosImgBB || !dadosImgBB.success) {
-                    throw new Error(`Erro do ImgBB`);
-                }
-
-                mensagem.innerText = "A processar envio...";
-                const colecaoAlvo = modoFestaAtivo ? "fotos_festa" : "fotos_criancas";
-
-                const querySnapshot = await getDocs(collection(db, colecaoAlvo));
-                let maxFila = 0;
-                querySnapshot.forEach((doc) => {
-                    const dados = doc.data();
-                    const num = Number(dados.numeroFila);
-                    if (!isNaN(num) && num < 100000 && num > maxFila) {
-                        maxFila = num;
-                    }
-                });
-                const meuNumeroFila = maxFila + 1;
-                
-                const statusFinal = (modoFestaAtivo && !moderacaoAtiva) ? "aprovado" : "pendente";
-
-                const docData = {
-                    nome: nome,
-                    setor: setorInputVal,
-                    ip: ipDispositivo || "Não identificado",
-                    url_imagem: dadosImgBB.data.url,
-                    url_thumb: dadosImgBB.data.thumb.url,
-                    numeroFila: meuNumeroFila,
-                    status: statusFinal,
-                    timestamp: serverTimestamp()
-                };
-                
-                await addDoc(collection(db, colecaoAlvo), docData);
-
-                if (modoFestaAtivo) {
-                    if (moderacaoAtiva) {
-                        mensagem.innerHTML = `✅ Sucesso! Aguarde sua vez no telão. A sua foto passará por moderação antes de aparecer.<br><span class="senha-destaque">Sua Foto é a Nº ${meuNumeroFila}</span>`;
-                    } else {
-                        mensagem.innerHTML = `✅ Sucesso! Aguarde sua vez no telão.<br><span class="senha-destaque">Sua Foto é a Nº ${meuNumeroFila}</span>`;
-                    }
-                } else {
-                    mensagem.innerHTML = `✅ Sucesso! Aguarde sua vez na TV:<br><span class="senha-destaque">Sua Foto é a Nº ${meuNumeroFila}</span>`;
-                }
-                
-                mensagem.style.color = "green";
-                
-                document.getElementById('nomeInput').value = "";
-                document.getElementById('setorInput').value = "";
-                document.getElementById('chkTermos').checked = false;
-                boxTermos.style.display = 'none';
-                arquivoSelecionado = null;
-                previewContainer.style.display = 'none';
-
-            } catch (erro) {
-                console.error(erro);
-                mensagem.innerText = "Ocorreu um erro ao enviar. Tente novamente.";
-                mensagem.style.color = "red";
-            } finally {
-                btnEnviar.disabled = false;
-            }
         });
     </script>
 </body>
