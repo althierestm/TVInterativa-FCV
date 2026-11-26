@@ -71,8 +71,8 @@
         body.tema-festa .glass-panel { border-color: rgba(255, 255, 255, 0.1); margin-bottom: 25px; flex-direction: column; text-align: left; }
         body.tema-festa .glass-panel h3 { margin: 0 0 15px 0; color: #f1c40f; text-align: left; width: 100%; }
         
-        .painel-controle-festa { flex-direction: row !important; justify-content: space-between !important; align-items: center !important; gap: 15px; flex-wrap: wrap; }
-        .controle-tempo-box { flex: 1; min-width: 200px; text-align: left; }
+        .painel-controle-festa { flex-direction: row !important; justify-content: space-between !important; align-items: center !important; gap: 12px; flex-wrap: wrap; }
+        .controle-tempo-box { flex: 1; min-width: 170px; text-align: left; }
         .controle-tempo-box label { display: block; font-size: 12px; color: #f1c40f; font-weight: 700; margin-bottom: 6px; }
         .controle-moderacao-box { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.2); padding: 10px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08); }
         .controle-moderacao-box span { font-size: 12px; font-weight: 600; color: #ecf0f1; }
@@ -330,12 +330,21 @@
             
             <div class="glass-panel painel-controle-festa" style="max-width: 800px; margin: 0 auto 25px auto;">
                 <div class="controle-tempo-box">
-                    <label>Tempo de Exibição das Fotos (LED):</label>
+                    <label>Tempo das Fotos (LED):</label>
                     <select id="selectTempoFesta" style="padding: 10px; border-radius: 6px; background: #1a1a2e; color: white; border: 1px solid #0f3460; font-family: 'Montserrat', sans-serif; cursor: pointer; outline: none; width: 100%;">
                         <option value="5000">5 segundos</option>
                         <option value="10000">10 segundos</option>
                         <option value="15000" selected>15 segundos</option>
                         <option value="20000">20 segundos</option>
+                    </select>
+                </div>
+                <div class="controle-tempo-box">
+                    <label>Tempo do Mosaico (15 fotos):</label>
+                    <select id="selectTempoMosaico" style="padding: 10px; border-radius: 6px; background: #1a1a2e; color: white; border: 1px solid #0f3460; font-family: 'Montserrat', sans-serif; cursor: pointer; outline: none; width: 100%;">
+                        <option value="10000">10 segundos</option>
+                        <option value="15000" selected>15 segundos</option>
+                        <option value="20000">20 segundos</option>
+                        <option value="30000">30 segundos</option>
                     </select>
                 </div>
                 <div class="controle-moderacao-box">
@@ -596,6 +605,7 @@
             const listaAprovadasFesta = document.getElementById('listaAprovadasFesta');
             const listaLixeiraFesta = document.getElementById('listaLixeiraFesta');
             const selectTempoFesta = document.getElementById('selectTempoFesta');
+            const selectTempoMosaico = document.getElementById('selectTempoMosaico');
             const chkModeracaoFesta = document.getElementById('chkModeracaoFesta');
 
             let bloqueioAprovacaoFesta = false;
@@ -606,6 +616,8 @@
                 document.getElementById('lblTotalFesta').innerText = qtdPendentesFesta + qtdAprovadasFesta;
                 document.getElementById('lblPendentesFesta').innerText = qtdPendentesFesta;
                 document.getElementById('lblAprovadasFesta').innerText = qtdAprovadasFesta;
+                document.getElementById('countPendentesFesta').innerText = qtdPendentesFesta;
+                document.getElementById('countAprovadasFesta').innerText = qtdAprovadasFesta;
             }
 
             function calcularRankingFesta() {
@@ -647,13 +659,19 @@
             });
 
             const unsubTempo = onSnapshot(doc(db, "config_festa", "visual"), (docSnap) => {
-                if (docSnap.exists() && docSnap.data().tempo_exibicao) {
-                    selectTempoFesta.value = docSnap.data().tempo_exibicao;
+                if (docSnap.exists()) {
+                    const d = docSnap.data();
+                    if (d.tempo_exibicao) selectTempoFesta.value = d.tempo_exibicao;
+                    if (d.tempo_mosaico) selectTempoMosaico.value = d.tempo_mosaico;
                 }
             });
 
             selectTempoFesta.onchange = async (e) => {
                 await setDoc(doc(db, "config_festa", "visual"), { tempo_exibicao: parseInt(e.target.value) }, { merge: true });
+            };
+
+            selectTempoMosaico.onchange = async (e) => {
+                await setDoc(doc(db, "config_festa", "visual"), { tempo_mosaico: parseInt(e.target.value) }, { merge: true });
             };
 
             document.getElementById('btnSalvarTextosFesta').onclick = async () => {
