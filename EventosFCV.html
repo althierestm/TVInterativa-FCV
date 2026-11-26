@@ -135,7 +135,7 @@
             width: 100%;
             height: 100%;
             z-index: 12;
-            background: rgba(0, 0, 0, 0.52);
+            background: rgba(0, 0, 0, 0.55);
             backdrop-filter: blur(14px);
             -webkit-backdrop-filter: blur(14px);
             opacity: 0;
@@ -149,12 +149,12 @@
 
         .polaroid-card {
             position: absolute;
-            width: 296px;
+            width: 190px;
             background: #ffffff;
-            padding: 11px 11px 8px 11px;
+            padding: 8px 8px 6px 8px;
             box-sizing: border-box;
             border-radius: 2px;
-            box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55), 0 3px 8px rgba(0, 0, 0, 0.35);
+            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55), 0 3px 8px rgba(0, 0, 0, 0.35);
             opacity: 0;
             transform: translate(-50%, -50%) scale(0.2) rotate(var(--rot-ini));
             will-change: transform, opacity;
@@ -181,8 +181,8 @@
         }
 
         .polaroid-foto-box {
-            width: 100%;
-            height: 212px;
+            width: 174px;
+            height: 232px;
             background-color: #000000;
             overflow: hidden;
         }
@@ -195,8 +195,8 @@
         }
 
         .polaroid-legenda {
-            height: 54px;
-            padding-top: 5px;
+            height: 40px;
+            padding-top: 4px;
             box-sizing: border-box;
             display: flex;
             flex-direction: column;
@@ -208,10 +208,10 @@
 
         .polaroid-nome {
             width: 100%;
-            font-size: 16px;
+            font-size: 13px;
             font-weight: 800;
             color: #111111;
-            line-height: 1.2;
+            line-height: 1.15;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -219,10 +219,10 @@
 
         .polaroid-setor {
             width: 100%;
-            font-size: 11px;
+            font-size: 9px;
             font-weight: 600;
             color: #555555;
-            line-height: 1.2;
+            line-height: 1.15;
             margin-top: 2px;
             text-transform: uppercase;
             white-space: nowrap;
@@ -259,12 +259,12 @@
             transition: opacity 0.8s ease;
             background: rgba(255, 255, 255, 0.16);
             border: 1px solid rgba(255, 255, 255, 0.35);
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.45);
             text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
             padding: 8px 22px;
             border-radius: 16px;
-            backdrop-filter: blur(20px) saturate(180%);
-            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            backdrop-filter: blur(22px) saturate(180%);
+            -webkit-backdrop-filter: blur(22px) saturate(180%);
         }
 
         #barraProgressoContainer {
@@ -349,18 +349,22 @@
         const numeroDiscreto = document.getElementById('numeroDiscreto');
 
         let fotosAtivas = [];
+        let idsConhecidos = new Set();
+        let filaPrioritaria = [];
         let indiceAtual = -1;
         let slotAtual = null;
         let timerLoop = null;
         let tempoExibicao = 15000;
+        let tempoMosaico = 15000;
         let contadorCicloMosaico = 0;
+        let primeiraCarga = true;
 
         const gradePolaroid = [
-            { x: 192, y: 170 }, { x: 540, y: 170 }, { x: 888, y: 170 },
-            { x: 192, y: 490 }, { x: 540, y: 490 }, { x: 888, y: 490 },
-            { x: 192, y: 810 }, { x: 540, y: 810 }, { x: 888, y: 810 },
-            { x: 192, y: 1130 }, { x: 540, y: 1130 }, { x: 888, y: 1130 },
-            { x: 192, y: 1450 }, { x: 540, y: 1450 }, { x: 888, y: 1450 }
+            { x: 200, y: 170 }, { x: 540, y: 170 }, { x: 880, y: 170 },
+            { x: 200, y: 490 }, { x: 540, y: 490 }, { x: 880, y: 490 },
+            { x: 200, y: 810 }, { x: 540, y: 810 }, { x: 880, y: 810 },
+            { x: 200, y: 1130 }, { x: 540, y: 1130 }, { x: 880, y: 1130 },
+            { x: 200, y: 1450 }, { x: 540, y: 1450 }, { x: 880, y: 1450 }
         ];
 
         function animarBarra(tempoMs) {
@@ -384,15 +388,31 @@
         onSnapshot(doc(db, "config_festa", "visual"), (docSnap) => {
             if (docSnap.exists()) {
                 const data = docSnap.data();
-                if (data.tempo_exibicao) tempoExibicao = data.tempo_exibicao;
+                if (data.tempo_exibicao) tempoExibicao = Number(data.tempo_exibicao) || 15000;
+                if (data.tempo_mosaico) tempoMosaico = Number(data.tempo_mosaico) || 15000;
             }
         });
 
         onSnapshot(query(collection(db, "fotos_festa"), where("status", "==", "aprovado")), (snapshot) => {
             const novasFotos = [];
-            snapshot.forEach(doc => novasFotos.push(doc.data()));
+            snapshot.forEach(docSnap => {
+                novasFotos.push({ id: docSnap.id, ...docSnap.data() });
+            });
             
             novasFotos.sort((a, b) => (a.numeroFila || 0) - (b.numeroFila || 0));
+
+            if (primeiraCarga) {
+                novasFotos.forEach(f => idsConhecidos.add(f.id));
+                primeiraCarga = false;
+            } else {
+                novasFotos.forEach(f => {
+                    if (!idsConhecidos.has(f.id)) {
+                        idsConhecidos.add(f.id);
+                        filaPrioritaria.push(f.id);
+                    }
+                });
+            }
+
             fotosAtivas = novasFotos;
 
             if (fotosAtivas.length === 0) {
@@ -407,6 +427,8 @@
                 slotAtual = null;
                 indiceAtual = -1;
                 contadorCicloMosaico = 0;
+                filaPrioritaria = [];
+                idsConhecidos.clear();
             } else {
                 aguardando.style.display = 'none';
                 if (!timerLoop) rodarProximaFoto();
@@ -425,12 +447,12 @@
 
             camadaMosaico.innerHTML = '';
             numeroDiscreto.style.opacity = 0;
-            animarBarra(tempoExibicao);
+            animarBarra(tempoMosaico);
 
             fotosEmbaralhadas.forEach((foto, idx) => {
                 const pos = gradePolaroid[idx];
                 const sinal = Math.random() < 0.5 ? -1 : 1;
-                const anguloFinal = sinal * (1.5 + Math.random() * 2.2);
+                const anguloFinal = sinal * (1.2 + Math.random() * 2.0);
                 const anguloInicial = anguloFinal * 3.5;
                 const delayMs = ordemSurgir[idx] * 140;
 
@@ -483,11 +505,14 @@
                     }
                 }, 800);
                 rodarProximaFoto();
-            }, tempoExibicao);
+            }, tempoMosaico);
         }
 
         function rodarProximaFoto() {
-            if (fotosAtivas.length === 0) return;
+            if (fotosAtivas.length === 0) {
+                timerLoop = null;
+                return;
+            }
 
             if (contadorCicloMosaico >= 15) {
                 contadorCicloMosaico = 0;
@@ -495,10 +520,23 @@
                 return;
             }
 
-            indiceAtual++;
-            if (indiceAtual >= fotosAtivas.length) indiceAtual = 0;
+            let proxFoto = null;
 
-            const proxFoto = fotosAtivas[indiceAtual];
+            while (filaPrioritaria.length > 0 && !proxFoto) {
+                const idPrioritario = filaPrioritaria.shift();
+                const idxEncontrado = fotosAtivas.findIndex(f => f.id === idPrioritario);
+                if (idxEncontrado !== -1) {
+                    indiceAtual = idxEncontrado;
+                    proxFoto = fotosAtivas[indiceAtual];
+                }
+            }
+
+            if (!proxFoto) {
+                indiceAtual++;
+                if (indiceAtual >= fotosAtivas.length) indiceAtual = 0;
+                proxFoto = fotosAtivas[indiceAtual];
+            }
+
             const imgUrl = proxFoto.url_imagem || proxFoto.url_thumb;
 
             const imgPreload = new Image();
