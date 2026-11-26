@@ -2,216 +2,192 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>Telão LED - Tardezinha FCV</title>
-    <link rel="icon" href="logo%20icon%20TV%20do%20Ponto%20FCV.png" type="image/png">
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+    <title>Painel Festa FCV - Tardezinha</title>
+    <meta name="theme-color" content="#000000">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        if ('caches' in window) {
+            caches.keys().then(function(names) {
+                for (let name of names) caches.delete(name);
+            });
+        }
+    </script>
     <style>
-        * {
+        body {
             margin: 0;
             padding: 0;
-            box-sizing: border-box;
-        }
-
-        html, body {
-            width: 100%;
-            height: 100%;
-            background-color: #000000;
-            overflow: hidden;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            background-color: #000;
+            color: white;
             font-family: 'Montserrat', sans-serif;
-            user-select: none;
-        }
-
-        #palco {
-            position: relative;
-            width: 1080px;
-            height: 1620px;
-            background: radial-gradient(circle at 50% 35%, #ec976d 0%, #d83a54 55%, #1a1a2e 100%);
             overflow: hidden;
-            transform-origin: center center;
-            box-shadow: 0 0 60px rgba(0, 0, 0, 0.9);
         }
 
-        .camada {
+        #viewportWrapper {
             position: absolute;
             top: 0;
             left: 0;
-            width: 1080px;
-            height: 1620px;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #000;
         }
 
-        #camadaFundo {
+        .tv-scale-box {
+            width: 1080px;
+            height: 1620px;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform-origin: center center;
+            background-color: #111;
+            overflow: hidden;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
+        }
+
+        #btnFullscreen {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 99999;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 600;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            transition: 0.3s;
+        }
+        #btnFullscreen:hover {
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+        .camada-fundo {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            pointer-events: none;
             z-index: 1;
         }
 
-        #camadaFundo img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-        }
-
-        #camadaConteudo {
-            z-index: 10;
-            overflow: hidden;
-        }
-
-        #camadaMascara {
-            z-index: 30;
-            pointer-events: none;
-        }
-
-        #camadaMascara img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-        }
-
-        .slide-foto {
+        .camada-fotos {
             position: absolute;
             top: 0;
             left: 0;
-            width: 1080px;
-            height: 1620px;
+            width: 100%;
+            height: 100%;
+            z-index: 5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .foto-display {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
             opacity: 0;
-            transform: scale(1.06);
-            transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+            transform: scale(0.92) translateY(30px);
+            transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
             will-change: opacity, transform;
         }
 
-        .slide-foto.ativo {
+        .foto-display.foto-ativa {
             opacity: 1;
-            transform: scale(1);
-            z-index: 2;
+            transform: scale(1) translateY(0);
         }
 
-        .slide-foto.saindo {
+        .foto-display.foto-saindo {
             opacity: 0;
-            transform: scale(0.97);
-            z-index: 1;
+            transform: scale(1.06) translateY(-25px);
         }
 
-        .slide-foto img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-        }
-
-        .info-colaborador {
-            position: absolute;
-            bottom: 215px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(15, 18, 32, 0.68);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
-            padding: 16px 38px;
-            border-radius: 999px;
-            text-align: center;
-            max-width: 860px;
-            opacity: 0;
-            transition: opacity 0.6s ease 0.25s, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
-        }
-
-        .slide-foto.ativo .info-colaborador {
-            opacity: 1;
-            transform: translateX(-50%) translateY(0);
-        }
-
-        .info-colaborador .nome-colab {
-            color: #ffffff;
-            font-size: 30px;
-            font-weight: 800;
-            letter-spacing: 0.3px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .info-colaborador .setor-colab {
-            color: #ffd5c1;
-            font-size: 18px;
-            font-weight: 600;
-            margin-top: 3px;
-            letter-spacing: 1px;
-            text-transform: uppercase;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        #containerMosaico {
+        .camada-sobreposicao {
             position: absolute;
             top: 0;
             left: 0;
-            width: 1080px;
-            height: 1620px;
-            background: radial-gradient(circle at center, rgba(16, 18, 34, 0.62) 0%, rgba(10, 12, 24, 0.85) 100%);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            opacity: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
             pointer-events: none;
-            transition: opacity 0.7s ease;
-            z-index: 15;
+            z-index: 10;
         }
 
-        #containerMosaico.ativo {
+        #camadaMosaico {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 12;
+            background: rgba(0, 0, 0, 0.52);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.75s ease;
+        }
+
+        #camadaMosaico.mosaico-ativo {
             opacity: 1;
         }
 
         .polaroid-card {
             position: absolute;
-            width: 282px;
-            background: linear-gradient(155deg, #ffffff 0%, #f4f4f6 100%);
-            padding: 13px 13px 11px 13px;
-            border-radius: 3px;
-            box-shadow: 0 20px 42px rgba(0, 0, 0, 0.62), 0 4px 12px rgba(0, 0, 0, 0.38);
-            display: flex;
-            flex-direction: column;
+            width: 296px;
+            background: #ffffff;
+            padding: 11px 11px 8px 11px;
+            box-sizing: border-box;
+            border-radius: 2px;
+            box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55), 0 3px 8px rgba(0, 0, 0, 0.35);
             opacity: 0;
-            transform-origin: center center;
+            transform: translate(-50%, -50%) scale(0.2) rotate(var(--rot-ini));
             will-change: transform, opacity;
         }
 
-        .polaroid-card.animar {
-            animation: polaroidSurgir 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        .polaroid-card.surgir {
+            animation: polaroidSurgir 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
             animation-delay: var(--delay);
         }
 
         @keyframes polaroidSurgir {
             0% {
                 opacity: 0;
-                transform: scale(0.26) rotate(var(--rot-ini));
+                transform: translate(-50%, -50%) scale(0.2) rotate(var(--rot-ini));
             }
-            72% {
+            75% {
                 opacity: 1;
-                transform: scale(1.03) rotate(var(--rot-fim));
+                transform: translate(-50%, -50%) scale(1.02) rotate(var(--rot-fim));
             }
             100% {
                 opacity: 1;
-                transform: scale(1) rotate(var(--rot-fim));
+                transform: translate(-50%, -50%) scale(1) rotate(var(--rot-fim));
             }
         }
 
-        .polaroid-foto-area {
+        .polaroid-foto-box {
             width: 100%;
-            aspect-ratio: 1 / 1;
-            background-color: #050505;
+            height: 212px;
+            background-color: #000000;
             overflow: hidden;
-            position: relative;
         }
 
-        .polaroid-foto-area img {
+        .polaroid-foto-box img {
             width: 100%;
             height: 100%;
             object-fit: cover;
@@ -219,89 +195,116 @@
         }
 
         .polaroid-legenda {
-            padding-top: 10px;
-            min-height: 54px;
+            height: 54px;
+            padding-top: 5px;
+            box-sizing: border-box;
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
             text-align: center;
+            overflow: hidden;
         }
 
         .polaroid-nome {
-            font-size: 18px;
-            font-weight: 800;
-            color: #141418;
-            line-height: 1.15;
             width: 100%;
+            font-size: 16px;
+            font-weight: 800;
+            color: #111111;
+            line-height: 1.2;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
 
         .polaroid-setor {
-            font-size: 12px;
-            font-weight: 600;
-            color: #55555e;
-            margin-top: 3px;
             width: 100%;
+            font-size: 11px;
+            font-weight: 600;
+            color: #555555;
+            line-height: 1.2;
+            margin-top: 2px;
+            text-transform: uppercase;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
         }
 
-        #telaEspera {
+        #aguardando {
             position: absolute;
+            z-index: 20;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            background: rgba(15, 18, 32, 0.65);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            padding: 36px 52px;
-            border-radius: 28px;
+            font-size: 26px;
+            font-weight: 600;
+            color: #fff;
+            background: rgba(0, 0, 0, 0.65);
+            padding: 22px 42px;
+            border-radius: 14px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            display: none;
             text-align: center;
-            color: #ffffff;
-            width: 780px;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
         }
 
-        #telaEspera h2 {
-            font-size: 38px;
+        #numeroDiscreto {
+            position: absolute;
+            bottom: 30px;
+            left: 40px;
+            font-size: 46px;
             font-weight: 800;
-            margin-bottom: 10px;
-            background: linear-gradient(90deg, #ffffff, #ffd5c1);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            color: #ffffff;
+            z-index: 15;
+            transition: opacity 0.8s ease;
+            background: rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+            padding: 8px 22px;
+            border-radius: 16px;
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
         }
 
-        #telaEspera p {
-            font-size: 22px;
-            font-weight: 500;
-            color: #e2e8f0;
+        #barraProgressoContainer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.12);
+            z-index: 20;
+        }
+
+        #barraProgresso {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(to right, #f39c12, #e94560);
         }
     </style>
 </head>
 <body>
-    <div id="palco">
-        <div id="camadaFundo" class="camada">
-            <img src="https://raw.githubusercontent.com/althierestm/TVInterativa-FCV/main/IMG%20Tardezinha/bg%20Tardezinha.png" alt="">
-        </div>
 
-        <div id="camadaConteudo" class="camada">
-            <div id="telaEspera">
-                <h2>Tardezinha FCV 2026</h2>
-                <p>Aponte a câmera para o QR Code e envie sua foto para o telão!</p>
+    <button id="btnFullscreen">Tela Cheia</button>
+
+    <div id="viewportWrapper">
+        <div class="tv-scale-box" id="tvScaleBox">
+            <img id="bgImg" class="camada-fundo" src="https://raw.githubusercontent.com/althierestm/TVInterativa-FCV/main/IMG%20Tardezinha/bg%20Tardezinha.png" alt="Fundo Tardezinha">
+            
+            <div class="camada-fotos">
+                <img id="fotoA" class="foto-display" src="" alt="">
+                <img id="fotoB" class="foto-display" src="" alt="">
             </div>
-            <div id="slidesContainer"></div>
-            <div id="containerMosaico"></div>
-        </div>
+            
+            <img id="overlayImg" class="camada-sobreposicao" src="https://raw.githubusercontent.com/althierestm/TVInterativa-FCV/main/IMG%20Tardezinha/Mascara%20Tardezinha.png" alt="Máscara Tardezinha">
+            
+            <div id="camadaMosaico"></div>
 
-        <div id="camadaMascara" class="camada">
-            <img src="https://raw.githubusercontent.com/althierestm/TVInterativa-FCV/main/IMG%20Tardezinha/Mascara%20Tardezinha.png" alt="">
+            <div id="numeroDiscreto" style="opacity: 0;"></div>
+            <div id="barraProgressoContainer"><div id="barraProgresso"></div></div>
+            
+            <div id="aguardando">Aguardando fotos...</div>
         </div>
     </div>
 
@@ -317,261 +320,220 @@
             messagingSenderId: "930815464098",
             appId: "1:930815464098:web:890c2300a6e1a79abd3dfb"
         };
-
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
 
-        const palco = document.getElementById('palco');
-        const slidesContainer = document.getElementById('slidesContainer');
-        const containerMosaico = document.getElementById('containerMosaico');
-        const telaEspera = document.getElementById('telaEspera');
+        const btnFullscreen = document.getElementById('btnFullscreen');
+        btnFullscreen.addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => console.log(err));
+                btnFullscreen.style.display = 'none';
+            }
+        });
 
-        function ajustarEscalaPalco() {
-            const escala = Math.min(window.innerWidth / 1080, window.innerHeight / 1620);
-            palco.style.transform = `scale(${escala})`;
+        const scaleBox = document.getElementById('tvScaleBox');
+        function ajustarEscala() {
+            const scaleX = window.innerWidth / 1080;
+            const scaleY = window.innerHeight / 1620;
+            const scale = Math.min(scaleX, scaleY);
+            scaleBox.style.transform = `translate(-50%, -50%) scale(${scale})`;
         }
+        window.addEventListener('resize', ajustarEscala);
+        ajustarEscala();
 
-        window.addEventListener('resize', ajustarEscalaPalco);
-        ajustarEscalaPalco();
+        const fotoA = document.getElementById('fotoA');
+        const fotoB = document.getElementById('fotoB');
+        const camadaMosaico = document.getElementById('camadaMosaico');
+        const aguardando = document.getElementById('aguardando');
+        const barraProgresso = document.getElementById('barraProgresso');
+        const numeroDiscreto = document.getElementById('numeroDiscreto');
 
-        let fotosAprovadas = [];
-        let idsConhecidos = new Set();
-        let filaPrioritaria = [];
-        let indiceAtual = 0;
+        let fotosAtivas = [];
+        let indiceAtual = -1;
+        let slotAtual = null;
+        let timerLoop = null;
         let tempoExibicao = 15000;
-        let contadorFotosDesdeMosaico = 0;
-        let timerCiclo = null;
-        let rodando = false;
-        let primeiraCarga = true;
+        let contadorCicloMosaico = 0;
 
-        const posicoesMosaico = [
-            { left: 60, top: 212, rotIni: -22, rotFim: -7, z: 25 },
-            { left: 399, top: 204, rotIni: 18, rotFim: 4, z: 26 },
-            { left: 738, top: 215, rotIni: -19, rotFim: -6, z: 25 },
-            { left: 54, top: 444, rotIni: 21, rotFim: 6, z: 22 },
-            { left: 403, top: 436, rotIni: -17, rotFim: -5, z: 23 },
-            { left: 732, top: 446, rotIni: 24, rotFim: 7, z: 22 },
-            { left: 64, top: 676, rotIni: -20, rotFim: -5, z: 19 },
-            { left: 397, top: 668, rotIni: 16, rotFim: 3, z: 20 },
-            { left: 740, top: 678, rotIni: -23, rotFim: -8, z: 19 },
-            { left: 56, top: 908, rotIni: 22, rotFim: 8, z: 16 },
-            { left: 401, top: 900, rotIni: -18, rotFim: -4, z: 17 },
-            { left: 734, top: 910, rotIni: 19, rotFim: 5, z: 16 },
-            { left: 62, top: 1140, rotIni: -21, rotFim: -6, z: 13 },
-            { left: 399, top: 1132, rotIni: 20, rotFim: 6, z: 14 },
-            { left: 736, top: 1142, rotIni: -16, rotFim: -4, z: 13 }
+        const gradePolaroid = [
+            { x: 192, y: 170 }, { x: 540, y: 170 }, { x: 888, y: 170 },
+            { x: 192, y: 490 }, { x: 540, y: 490 }, { x: 888, y: 490 },
+            { x: 192, y: 810 }, { x: 540, y: 810 }, { x: 888, y: 810 },
+            { x: 192, y: 1130 }, { x: 540, y: 1130 }, { x: 888, y: 1130 },
+            { x: 192, y: 1450 }, { x: 540, y: 1450 }, { x: 888, y: 1450 }
         ];
 
+        function animarBarra(tempoMs) {
+            barraProgresso.style.transition = 'none';
+            barraProgresso.style.width = '0%';
+            setTimeout(() => {
+                barraProgresso.style.transition = `width ${tempoMs}ms linear`;
+                barraProgresso.style.width = '100%';
+            }, 50);
+        }
+
+        function embaralhar(array) {
+            const copia = [...array];
+            for (let i = copia.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copia[i], copia[j]] = [copia[j], copia[i]];
+            }
+            return copia;
+        }
+
         onSnapshot(doc(db, "config_festa", "visual"), (docSnap) => {
-            if (docSnap.exists() && docSnap.data().tempo_exibicao) {
-                tempoExibicao = Number(docSnap.data().tempo_exibicao) || 15000;
+            if (docSnap.exists()) {
+                const data = docSnap.data();
+                if (data.tempo_exibicao) tempoExibicao = data.tempo_exibicao;
             }
         });
 
         onSnapshot(query(collection(db, "fotos_festa"), where("status", "==", "aprovado")), (snapshot) => {
-            const lista = [];
-            snapshot.forEach((d) => {
-                lista.push({ id: d.id, ...d.data() });
-            });
+            const novasFotos = [];
+            snapshot.forEach(doc => novasFotos.push(doc.data()));
+            
+            novasFotos.sort((a, b) => (a.numeroFila || 0) - (b.numeroFila || 0));
+            fotosAtivas = novasFotos;
 
-            lista.sort((a, b) => (a.numeroFila || 0) - (b.numeroFila || 0));
-
-            if (!primeiraCarga) {
-                lista.forEach((foto) => {
-                    if (!idsConhecidos.has(foto.id)) {
-                        filaPrioritaria.push(foto.id);
-                    }
-                });
-            }
-
-            idsConhecidos = new Set(lista.map((f) => f.id));
-            fotosAprovadas = lista;
-            primeiraCarga = false;
-
-            if (fotosAprovadas.length === 0) {
-                clearTimeout(timerCiclo);
-                rodando = false;
-                slidesContainer.innerHTML = "";
-                containerMosaico.classList.remove('ativo');
-                containerMosaico.innerHTML = "";
-                telaEspera.style.display = "block";
+            if (fotosAtivas.length === 0) {
+                aguardando.style.display = 'block';
+                fotoA.classList.remove('foto-ativa', 'foto-saindo');
+                fotoB.classList.remove('foto-ativa', 'foto-saindo');
+                camadaMosaico.classList.remove('mosaico-ativo');
+                camadaMosaico.innerHTML = '';
+                numeroDiscreto.style.opacity = 0;
+                clearTimeout(timerLoop);
+                timerLoop = null;
+                slotAtual = null;
+                indiceAtual = -1;
+                contadorCicloMosaico = 0;
             } else {
-                telaEspera.style.display = "none";
-                if (!rodando) {
-                    rodando = true;
-                    executarProximoPasso();
-                }
+                aguardando.style.display = 'none';
+                if (!timerLoop) rodarProximaFoto();
             }
         });
 
-        function preCarregarImagem(url) {
-            return new Promise((resolve) => {
-                const img = new Image();
-                img.onload = () => resolve();
-                img.onerror = () => resolve();
-                img.src = url;
-            });
-        }
-
-        function embaralharIndices(total) {
-            const arr = Array.from({ length: total }, (_, i) => i);
-            for (let i = arr.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [arr[i], arr[j]] = [arr[j], arr[i]];
-            }
-            return arr;
-        }
-
-        async function exibirMosaicoPolaroid() {
-            const ultimasFotos = fotosAprovadas.slice(-15);
-            if (ultimasFotos.length === 0) {
-                executarProximoPasso();
+        function exibirMosaicoUltimas15() {
+            const ultimas15 = fotosAtivas.slice(-15);
+            if (ultimas15.length === 0) {
+                rodarProximaFoto();
                 return;
             }
 
-            await Promise.all(ultimasFotos.map((f) => preCarregarImagem(f.url_imagem || f.url_thumb)));
+            const fotosEmbaralhadas = embaralhar(ultimas15);
+            const ordemSurgir = embaralhar(Array.from({ length: fotosEmbaralhadas.length }, (_, i) => i));
 
-            containerMosaico.innerHTML = "";
-            const ordemSurgir = embaralharIndices(ultimasFotos.length);
+            camadaMosaico.innerHTML = '';
+            numeroDiscreto.style.opacity = 0;
+            animarBarra(tempoExibicao);
 
-            ultimasFotos.forEach((foto, idx) => {
-                const slot = posicoesMosaico[idx % posicoesMosaico.length];
-                const delayMs = ordemSurgir[idx] * 170;
+            fotosEmbaralhadas.forEach((foto, idx) => {
+                const pos = gradePolaroid[idx];
+                const sinal = Math.random() < 0.5 ? -1 : 1;
+                const anguloFinal = sinal * (1.5 + Math.random() * 2.2);
+                const anguloInicial = anguloFinal * 3.5;
+                const delayMs = ordemSurgir[idx] * 140;
 
                 const card = document.createElement('div');
                 card.className = 'polaroid-card';
-                card.style.left = `${slot.left}px`;
-                card.style.top = `${slot.top}px`;
-                card.style.zIndex = `${slot.z}`;
-                card.style.setProperty('--rot-ini', `${slot.rotIni}deg`);
-                card.style.setProperty('--rot-fim', `${slot.rotFim}deg`);
+                card.style.left = `${pos.x}px`;
+                card.style.top = `${pos.y}px`;
+                card.style.setProperty('--rot-ini', `${anguloInicial.toFixed(2)}deg`);
+                card.style.setProperty('--rot-fim', `${anguloFinal.toFixed(2)}deg`);
                 card.style.setProperty('--delay', `${delayMs}ms`);
 
-                const areaFoto = document.createElement('div');
-                areaFoto.className = 'polaroid-foto-area';
+                const fotoBox = document.createElement('div');
+                fotoBox.className = 'polaroid-foto-box';
 
                 const img = document.createElement('img');
                 img.src = foto.url_imagem || foto.url_thumb;
-                img.alt = foto.nome || "";
-                areaFoto.appendChild(img);
+                img.alt = '';
+                fotoBox.appendChild(img);
 
                 const legenda = document.createElement('div');
                 legenda.className = 'polaroid-legenda';
 
                 const nomeEl = document.createElement('div');
                 nomeEl.className = 'polaroid-nome';
-                nomeEl.textContent = foto.nome || "Colaborador FCV";
+                nomeEl.textContent = foto.nome || '';
 
                 const setorEl = document.createElement('div');
                 setorEl.className = 'polaroid-setor';
-                setorEl.textContent = foto.setor || "";
+                setorEl.textContent = foto.setor || '';
 
                 legenda.appendChild(nomeEl);
                 legenda.appendChild(setorEl);
 
-                card.appendChild(areaFoto);
+                card.appendChild(fotoBox);
                 card.appendChild(legenda);
-                containerMosaico.appendChild(card);
+                camadaMosaico.appendChild(card);
 
                 requestAnimationFrame(() => {
-                    card.classList.add('animar');
+                    card.classList.add('surgir');
                 });
             });
 
-            containerMosaico.classList.add('ativo');
+            camadaMosaico.classList.add('mosaico-ativo');
 
-            const duracaoMosaico = Math.max(tempoExibicao, 14000);
-            timerCiclo = setTimeout(() => {
-                containerMosaico.classList.remove('ativo');
+            timerLoop = setTimeout(() => {
+                camadaMosaico.classList.remove('mosaico-ativo');
                 setTimeout(() => {
-                    containerMosaico.innerHTML = "";
-                }, 750);
-                executarProximoPasso();
-            }, duracaoMosaico);
-        }
-
-        async function exibirFotoIndividual(foto) {
-            await preCarregarImagem(foto.url_imagem);
-
-            const slideAntigo = slidesContainer.querySelector('.slide-foto.ativo');
-            if (slideAntigo) {
-                slideAntigo.classList.remove('ativo');
-                slideAntigo.classList.add('saindo');
-                setTimeout(() => {
-                    if (slideAntigo.parentNode) slideAntigo.remove();
-                }, 1100);
-            }
-
-            const novoSlide = document.createElement('div');
-            novoSlide.className = 'slide-foto';
-
-            const img = document.createElement('img');
-            img.src = foto.url_imagem;
-            img.alt = foto.nome || "";
-            novoSlide.appendChild(img);
-
-            if (foto.nome) {
-                const info = document.createElement('div');
-                info.className = 'info-colaborador';
-
-                const nomeDiv = document.createElement('div');
-                nomeDiv.className = 'nome-colab';
-                nomeDiv.textContent = foto.nome;
-                info.appendChild(nomeDiv);
-
-                if (foto.setor) {
-                    const setorDiv = document.createElement('div');
-                    setorDiv.className = 'setor-colab';
-                    setorDiv.textContent = foto.setor;
-                    info.appendChild(setorDiv);
-                }
-
-                novoSlide.appendChild(info);
-            }
-
-            slidesContainer.appendChild(novoSlide);
-
-            requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
-                    novoSlide.classList.add('ativo');
-                });
-            });
-
-            contadorFotosDesdeMosaico++;
-
-            timerCiclo = setTimeout(() => {
-                executarProximoPasso();
+                    if (!camadaMosaico.classList.contains('mosaico-ativo')) {
+                        camadaMosaico.innerHTML = '';
+                    }
+                }, 800);
+                rodarProximaFoto();
             }, tempoExibicao);
         }
 
-        function executarProximoPasso() {
-            if (fotosAprovadas.length === 0) {
-                rodando = false;
+        function rodarProximaFoto() {
+            if (fotosAtivas.length === 0) return;
+
+            if (contadorCicloMosaico >= 15) {
+                contadorCicloMosaico = 0;
+                exibirMosaicoUltimas15();
                 return;
             }
 
-            if (contadorFotosDesdeMosaico >= 15) {
-                contadorFotosDesdeMosaico = 0;
-                exibirMosaicoPolaroid();
-                return;
-            }
+            indiceAtual++;
+            if (indiceAtual >= fotosAtivas.length) indiceAtual = 0;
 
-            let fotoEscolhida = null;
+            const proxFoto = fotosAtivas[indiceAtual];
+            const imgUrl = proxFoto.url_imagem || proxFoto.url_thumb;
 
-            while (filaPrioritaria.length > 0 && !fotoEscolhida) {
-                const idPrioritario = filaPrioritaria.shift();
-                fotoEscolhida = fotosAprovadas.find((f) => f.id === idPrioritario) || null;
-            }
+            const imgPreload = new Image();
+            imgPreload.onload = () => {
+                numeroDiscreto.innerText = proxFoto.numeroFila ? `#${proxFoto.numeroFila}` : "";
+                numeroDiscreto.style.opacity = proxFoto.numeroFila ? 1 : 0;
+                animarBarra(tempoExibicao);
 
-            if (!fotoEscolhida) {
-                if (indiceAtual >= fotosAprovadas.length) {
-                    indiceAtual = 0;
+                const entra = (slotAtual === 'A') ? fotoB : fotoA;
+                const sai = (slotAtual === 'A') ? fotoA : (slotAtual === 'B' ? fotoB : null);
+
+                entra.classList.remove('foto-ativa', 'foto-saindo');
+                entra.src = imgUrl;
+                void entra.offsetWidth;
+                entra.classList.add('foto-ativa');
+
+                if (sai) {
+                    sai.classList.remove('foto-ativa');
+                    sai.classList.add('foto-saindo');
+                    setTimeout(() => {
+                        if (!sai.classList.contains('foto-ativa')) {
+                            sai.classList.remove('foto-saindo');
+                            sai.removeAttribute('src');
+                        }
+                    }, 950);
                 }
-                fotoEscolhida = fotosAprovadas[indiceAtual];
-                indiceAtual = (indiceAtual + 1) % fotosAprovadas.length;
-            }
 
-            exibirFotoIndividual(fotoEscolhida);
+                slotAtual = (entra === fotoA) ? 'A' : 'B';
+                contadorCicloMosaico++;
+                timerLoop = setTimeout(rodarProximaFoto, tempoExibicao);
+            };
+            imgPreload.onerror = () => {
+                timerLoop = setTimeout(rodarProximaFoto, 2000);
+            };
+            imgPreload.src = imgUrl;
         }
     </script>
 </body>
