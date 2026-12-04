@@ -147,9 +147,38 @@
             opacity: 1;
         }
 
+        #logoMosaico {
+            position: absolute;
+            top: 26px;
+            left: 50%;
+            width: 390px;
+            max-height: 220px;
+            object-fit: contain;
+            z-index: 14;
+            pointer-events: none;
+            filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.6));
+            opacity: 0;
+            transform: translateX(-50%) scale(0.85);
+            transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        #camadaMosaico.mosaico-ativo #logoMosaico {
+            opacity: 1;
+            transform: translateX(-50%) scale(1);
+        }
+
+        #mosaicoCardsContainer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 13;
+        }
+
         .polaroid-card {
             position: absolute;
-            width: 182px;
+            width: 176px;
             background: #ffffff;
             padding: 8px 8px 6px 8px;
             box-sizing: border-box;
@@ -181,8 +210,8 @@
         }
 
         .polaroid-foto-box {
-            width: 166px;
-            height: 222px;
+            width: 160px;
+            height: 214px;
             background-color: #000000;
             overflow: hidden;
         }
@@ -208,7 +237,7 @@
 
         .polaroid-nome {
             width: 100%;
-            font-size: 12.5px;
+            font-size: 12px;
             font-weight: 800;
             color: #111111;
             line-height: 1.15;
@@ -299,7 +328,10 @@
             
             <img id="overlayImg" class="camada-sobreposicao" src="IMG%20Tardezinha/Mascara%20Tardezinha.png" alt="Máscara Tardezinha">
             
-            <div id="camadaMosaico"></div>
+            <div id="camadaMosaico">
+                <img id="logoMosaico" src="https://i.ibb.co/Pvv0JG03/logo-tardezinha.png" alt="Logo Tardezinha">
+                <div id="mosaicoCardsContainer"></div>
+            </div>
 
             <div id="numeroDiscreto" style="opacity: 0;"></div>
             <div id="barraProgressoContainer"><div id="barraProgresso"></div></div>
@@ -346,6 +378,7 @@
         const fotoA = document.getElementById('fotoA');
         const fotoB = document.getElementById('fotoB');
         const camadaMosaico = document.getElementById('camadaMosaico');
+        const mosaicoCardsContainer = document.getElementById('mosaicoCardsContainer');
         const aguardando = document.getElementById('aguardando');
         const barraProgresso = document.getElementById('barraProgresso');
         const numeroDiscreto = document.getElementById('numeroDiscreto');
@@ -368,8 +401,8 @@
 
         const STAGE_W = 1080;
         const STAGE_H = 1620;
-        const CARD_W = 182;
-        const CARD_H = 274;
+        const CARD_W = 176;
+        const CARD_H = 266;
 
         function normalizarTempoMs(valor, padraoMs) {
             const num = Number(valor);
@@ -500,10 +533,13 @@
         }
 
         function gerarPosicoesMosaicoAleatorias(qtd) {
+            // Zona reservada no topo central para a logo da Tardezinha
+            const zonaLogo = obterCantosRotacionados(540, 140, 420, 240, 0);
+
             const configsTentativa = [
-                { folga: 2, anguloMax: 11, tentativasLayout: 35 },
-                { folga: 0.5, anguloMax: 8, tentativasLayout: 35 },
-                { folga: 0, anguloMax: 5, tentativasLayout: 35 }
+                { folga: 2, anguloMax: 10.5, tentativasLayout: 40 },
+                { folga: 0.5, anguloMax: 8, tentativasLayout: 40 },
+                { folga: 0, anguloMax: 5, tentativasLayout: 40 }
             ];
 
             for (const cfg of configsTentativa) {
@@ -526,6 +562,7 @@
 
                             const cantos = obterCantosRotacionados(cx, cy, CARD_W, CARD_H, angulo);
                             if (!cabeNaTela(cantos)) continue;
+                            if (retangulosColidem(cantos, zonaLogo, 6)) continue;
 
                             const bateu = posicionados.some(item => retangulosColidem(cantos, item.cantos, cfg.folga));
                             if (!bateu) {
@@ -547,26 +584,22 @@
                 }
             }
 
-            // Fallback garantido sem sobreposição caso o sorteio extremo falhe
-            const fallback = [];
-            const cols = 3;
-            const rows = 5;
-            const cellW = (STAGE_W - 60) / cols;
-            const cellH = (STAGE_H - 70) / rows;
-            for (let r = 0; r < rows; r++) {
-                for (let c = 0; c < cols; c++) {
-                    if (fallback.length >= qtd) break;
-                    const jitterX = (Math.random() - 0.5) * 40;
-                    const jitterY = (Math.random() - 0.5) * 16;
-                    const sinal = Math.random() < 0.5 ? -1 : 1;
-                    fallback.push({
-                        x: 30 + cellW * (c + 0.5) + jitterX,
-                        y: 30 + cellH * (r + 0.5) + jitterY,
-                        angulo: sinal * (1.2 + Math.random() * 2.5)
-                    });
-                }
-            }
-            return embaralhar(fallback);
+            // Fallback garantido preservando o espaço da logo no topo central
+            const slotsSeguro = [
+                { x: 165, y: 175 }, { x: 915, y: 175 },
+                { x: 165, y: 455 }, { x: 415, y: 445 }, { x: 665, y: 445 }, { x: 915, y: 455 },
+                { x: 165, y: 745 }, { x: 415, y: 745 }, { x: 665, y: 745 }, { x: 915, y: 745 },
+                { x: 165, y: 1045 }, { x: 415, y: 1045 }, { x: 665, y: 1045 }, { x: 915, y: 1045 },
+                { x: 540, y: 1365 }
+            ];
+            return embaralhar(slotsSeguro).slice(0, qtd).map(s => {
+                const sinal = Math.random() < 0.5 ? -1 : 1;
+                return {
+                    x: s.x + (Math.random() - 0.5) * 18,
+                    y: s.y + (Math.random() - 0.5) * 14,
+                    angulo: sinal * (1.2 + Math.random() * 2.5)
+                };
+            });
         }
 
         onSnapshot(doc(db, "config_festa", "visual"), (docSnap) => {
@@ -600,7 +633,6 @@
             } else {
                 const idsAtuaisNoBanco = new Set(novasFotos.map(f => f.id));
 
-                // Limpa IDs que foram removidos ou reprovados no painel
                 for (const idAntigo of idsConhecidos) {
                     if (!idsAtuaisNoBanco.has(idAntigo)) {
                         idsConhecidos.delete(idAntigo);
@@ -608,7 +640,6 @@
                 }
                 filaPrioritaria = filaPrioritaria.filter(id => idsAtuaisNoBanco.has(id));
 
-                // Detecta fotos recém-aprovadas para furar a fila
                 novasFotos.forEach(f => {
                     if (!idsConhecidos.has(f.id)) {
                         idsConhecidos.add(f.id);
@@ -624,7 +655,7 @@
                 fotoA.classList.remove('foto-ativa', 'foto-saindo');
                 fotoB.classList.remove('foto-ativa', 'foto-saindo');
                 camadaMosaico.classList.remove('mosaico-ativo');
-                camadaMosaico.innerHTML = '';
+                mosaicoCardsContainer.innerHTML = '';
                 numeroDiscreto.style.opacity = 0;
                 clearTimeout(timerLoop);
                 timerLoop = null;
@@ -645,7 +676,7 @@
             camadaMosaico.classList.remove('mosaico-ativo');
             setTimeout(() => {
                 if (!camadaMosaico.classList.contains('mosaico-ativo')) {
-                    camadaMosaico.innerHTML = '';
+                    mosaicoCardsContainer.innerHTML = '';
                 }
             }, 800);
             rodarProximaFoto();
@@ -662,7 +693,7 @@
             const posicoesAleatorias = gerarPosicoesMosaicoAleatorias(fotosEmbaralhadas.length);
             const ordemSurgir = embaralhar(Array.from({ length: fotosEmbaralhadas.length }, (_, i) => i));
 
-            camadaMosaico.innerHTML = '';
+            mosaicoCardsContainer.innerHTML = '';
             numeroDiscreto.style.opacity = 0;
 
             fotosEmbaralhadas.forEach((foto, idx) => {
@@ -703,7 +734,7 @@
 
                 card.appendChild(fotoBox);
                 card.appendChild(legenda);
-                camadaMosaico.appendChild(card);
+                mosaicoCardsContainer.appendChild(card);
 
                 requestAnimationFrame(() => {
                     card.classList.add('surgir');
@@ -721,7 +752,6 @@
                 return;
             }
 
-            // Só entra no mosaico se não houver foto nova aguardando para furar a fila
             if (filaPrioritaria.length === 0 && contadorCicloMosaico >= 15) {
                 contadorCicloMosaico = 0;
                 exibirMosaicoUltimas15();
