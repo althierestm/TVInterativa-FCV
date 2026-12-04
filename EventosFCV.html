@@ -149,7 +149,7 @@
 
         .polaroid-card {
             position: absolute;
-            width: 190px;
+            width: 182px;
             background: #ffffff;
             padding: 8px 8px 6px 8px;
             box-sizing: border-box;
@@ -181,8 +181,8 @@
         }
 
         .polaroid-foto-box {
-            width: 174px;
-            height: 232px;
+            width: 166px;
+            height: 222px;
             background-color: #000000;
             overflow: hidden;
         }
@@ -195,7 +195,7 @@
         }
 
         .polaroid-legenda {
-            height: 40px;
+            height: 38px;
             padding-top: 4px;
             box-sizing: border-box;
             display: flex;
@@ -208,7 +208,7 @@
 
         .polaroid-nome {
             width: 100%;
-            font-size: 13px;
+            font-size: 12.5px;
             font-weight: 800;
             color: #111111;
             line-height: 1.15;
@@ -219,7 +219,7 @@
 
         .polaroid-setor {
             width: 100%;
-            font-size: 9px;
+            font-size: 8.5px;
             font-weight: 600;
             color: #555555;
             line-height: 1.15;
@@ -327,8 +327,10 @@
         btnFullscreen.addEventListener('click', () => {
             if (!document.fullscreenElement) {
                 document.documentElement.requestFullscreen().catch(err => console.log(err));
-                btnFullscreen.style.display = 'none';
             }
+        });
+        document.addEventListener('fullscreenchange', () => {
+            btnFullscreen.style.display = document.fullscreenElement ? 'none' : 'block';
         });
 
         const scaleBox = document.getElementById('tvScaleBox');
@@ -351,7 +353,8 @@
         let fotosAtivas = [];
         let idsConhecidos = new Set();
         let filaPrioritaria = [];
-        let indiceAtual = -1;
+        let idsFuraFilaExibidos = new Set();
+        let indiceNormal = -1;
         let slotAtual = null;
         let timerLoop = null;
         let tempoExibicao = 15000;
@@ -359,21 +362,66 @@
         let contadorCicloMosaico = 0;
         let primeiraCarga = true;
 
-        const gradePolaroid = [
-            { x: 200, y: 170 }, { x: 540, y: 170 }, { x: 880, y: 170 },
-            { x: 200, y: 490 }, { x: 540, y: 490 }, { x: 880, y: 490 },
-            { x: 200, y: 810 }, { x: 540, y: 810 }, { x: 880, y: 810 },
-            { x: 200, y: 1130 }, { x: 540, y: 1130 }, { x: 880, y: 1130 },
-            { x: 200, y: 1450 }, { x: 540, y: 1450 }, { x: 880, y: 1450 }
-        ];
+        let modoExibicaoAtual = null;
+        let inicioExibicaoAtual = 0;
+        let duracaoExibicaoAtual = 15000;
 
-        function animarBarra(tempoMs) {
+        const STAGE_W = 1080;
+        const STAGE_H = 1620;
+        const CARD_W = 182;
+        const CARD_H = 274;
+
+        function normalizarTempoMs(valor, padraoMs) {
+            const num = Number(valor);
+            if (!Number.isFinite(num) || num <= 0) return padraoMs;
+            return num < 1000 ? Math.round(num * 1000) : Math.round(num);
+        }
+
+        function animarBarra(tempoMs, inicioPercentual = 0) {
             barraProgresso.style.transition = 'none';
-            barraProgresso.style.width = '0%';
+            barraProgresso.style.width = `${Math.min(100, Math.max(0, inicioPercentual))}%`;
             setTimeout(() => {
-                barraProgresso.style.transition = `width ${tempoMs}ms linear`;
+                barraProgresso.style.transition = `width ${Math.max(50, tempoMs)}ms linear`;
                 barraProgresso.style.width = '100%';
-            }, 50);
+            }, 30);
+        }
+
+        function agendarProximoPasso(duracaoMs, modo) {
+            clearTimeout(timerLoop);
+            modoExibicaoAtual = modo;
+            inicioExibicaoAtual = Date.now();
+            duracaoExibicaoAtual = duracaoMs;
+            animarBarra(duracaoMs, 0);
+
+            timerLoop = setTimeout(() => {
+                if (modo === 'mosaico') {
+                    fecharMosaicoEContinuar();
+                } else {
+                    rodarProximaFoto();
+                }
+            }, duracaoMs);
+        }
+
+        function atualizarTimerEmTempoReal() {
+            if (!timerLoop || !modoExibicaoAtual) return;
+            const novoAlvo = modoExibicaoAtual === 'mosaico' ? tempoMosaico : tempoExibicao;
+            if (novoAlvo === duracaoExibicaoAtual) return;
+
+            const decorrido = Date.now() - inicioExibicaoAtual;
+            const restante = Math.max(350, novoAlvo - decorrido);
+            const percentualAtual = Math.min(98, (decorrido / novoAlvo) * 100);
+
+            clearTimeout(timerLoop);
+            duracaoExibicaoAtual = novoAlvo;
+            animarBarra(restante, percentualAtual);
+
+            timerLoop = setTimeout(() => {
+                if (modoExibicaoAtual === 'mosaico') {
+                    fecharMosaicoEContinuar();
+                } else {
+                    rodarProximaFoto();
+                }
+            }, restante);
         }
 
         function embaralhar(array) {
@@ -385,11 +433,156 @@
             return copia;
         }
 
+        function obterCantosRotacionados(cx, cy, w, h, anguloDeg) {
+            const rad = (anguloDeg * Math.PI) / 180;
+            const cos = Math.cos(rad);
+            const sin = Math.sin(rad);
+            const hw = w / 2;
+            const hh = h / 2;
+            const locais = [
+                [-hw, -hh],
+                [hw, -hh],
+                [hw, hh],
+                [-hw, hh]
+            ];
+            return locais.map(([lx, ly]) => ({
+                x: cx + lx * cos - ly * sin,
+                y: cy + lx * sin + ly * cos
+            }));
+        }
+
+        function cabeNaTela(cantos, margemX = 22, margemTopo = 22, margemBase = 28) {
+            for (const p of cantos) {
+                if (
+                    p.x < margemX ||
+                    p.x > STAGE_W - margemX ||
+                    p.y < margemTopo ||
+                    p.y > STAGE_H - margemBase
+                ) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        function retangulosColidem(rectA, rectB, folgaMinima = 1.5) {
+            const poligonos = [rectA, rectB];
+            for (const poli of poligonos) {
+                for (let i = 0; i < 4; i++) {
+                    const p1 = poli[i];
+                    const p2 = poli[(i + 1) % 4];
+                    const nx = -(p2.y - p1.y);
+                    const ny = p2.x - p1.x;
+                    const len = Math.hypot(nx, ny);
+                    const ux = nx / len;
+                    const uy = ny / len;
+
+                    let minA = Infinity, maxA = -Infinity;
+                    for (const p of rectA) {
+                        const proj = p.x * ux + p.y * uy;
+                        if (proj < minA) minA = proj;
+                        if (proj > maxA) maxA = proj;
+                    }
+
+                    let minB = Infinity, maxB = -Infinity;
+                    for (const p of rectB) {
+                        const proj = p.x * ux + p.y * uy;
+                        if (proj < minB) minB = proj;
+                        if (proj > maxB) maxB = proj;
+                    }
+
+                    if (maxA + folgaMinima <= minB || maxB + folgaMinima <= minA) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        function gerarPosicoesMosaicoAleatorias(qtd) {
+            const configsTentativa = [
+                { folga: 2, anguloMax: 11, tentativasLayout: 35 },
+                { folga: 0.5, anguloMax: 8, tentativasLayout: 35 },
+                { folga: 0, anguloMax: 5, tentativasLayout: 35 }
+            ];
+
+            for (const cfg of configsTentativa) {
+                for (let tentativa = 0; tentativa < cfg.tentativasLayout; tentativa++) {
+                    const posicionados = [];
+                    let falhou = false;
+
+                    for (let i = 0; i < qtd; i++) {
+                        let encaixou = false;
+
+                        for (let k = 0; k < 450; k++) {
+                            const sinal = Math.random() < 0.5 ? -1 : 1;
+                            const angulo = sinal * (1.2 + Math.random() * (cfg.anguloMax - 1.2));
+                            const radAbs = (Math.abs(angulo) * Math.PI) / 180;
+                            const meiaLarguraBox = (CARD_W * Math.cos(radAbs) + CARD_H * Math.sin(radAbs)) / 2;
+                            const meiaAlturaBox = (CARD_W * Math.sin(radAbs) + CARD_H * Math.cos(radAbs)) / 2;
+
+                            const cx = 22 + meiaLarguraBox + Math.random() * (STAGE_W - 44 - meiaLarguraBox * 2);
+                            const cy = 22 + meiaAlturaBox + Math.random() * (STAGE_H - 50 - meiaAlturaBox * 2);
+
+                            const cantos = obterCantosRotacionados(cx, cy, CARD_W, CARD_H, angulo);
+                            if (!cabeNaTela(cantos)) continue;
+
+                            const bateu = posicionados.some(item => retangulosColidem(cantos, item.cantos, cfg.folga));
+                            if (!bateu) {
+                                posicionados.push({ x: cx, y: cy, angulo, cantos });
+                                encaixou = true;
+                                break;
+                            }
+                        }
+
+                        if (!encaixou) {
+                            falhou = true;
+                            break;
+                        }
+                    }
+
+                    if (!falhou && posicionados.length === qtd) {
+                        return posicionados;
+                    }
+                }
+            }
+
+            // Fallback garantido sem sobreposição caso o sorteio extremo falhe
+            const fallback = [];
+            const cols = 3;
+            const rows = 5;
+            const cellW = (STAGE_W - 60) / cols;
+            const cellH = (STAGE_H - 70) / rows;
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (fallback.length >= qtd) break;
+                    const jitterX = (Math.random() - 0.5) * 40;
+                    const jitterY = (Math.random() - 0.5) * 16;
+                    const sinal = Math.random() < 0.5 ? -1 : 1;
+                    fallback.push({
+                        x: 30 + cellW * (c + 0.5) + jitterX,
+                        y: 30 + cellH * (r + 0.5) + jitterY,
+                        angulo: sinal * (1.2 + Math.random() * 2.5)
+                    });
+                }
+            }
+            return embaralhar(fallback);
+        }
+
         onSnapshot(doc(db, "config_festa", "visual"), (docSnap) => {
             if (docSnap.exists()) {
                 const data = docSnap.data();
-                if (data.tempo_exibicao) tempoExibicao = Number(data.tempo_exibicao) || 15000;
-                if (data.tempo_mosaico) tempoMosaico = Number(data.tempo_mosaico) || 15000;
+                const rawExibicao = data.tempo_exibicao ?? data.tempoExibicao ?? data.tempo_foto ?? data.tempoFoto;
+                const rawMosaico = data.tempo_mosaico ?? data.tempoMosaico;
+
+                if (rawExibicao !== undefined && rawExibicao !== null) {
+                    tempoExibicao = normalizarTempoMs(rawExibicao, 15000);
+                }
+                if (rawMosaico !== undefined && rawMosaico !== null) {
+                    tempoMosaico = normalizarTempoMs(rawMosaico, 15000);
+                }
+
+                atualizarTimerEmTempoReal();
             }
         });
 
@@ -398,13 +591,24 @@
             snapshot.forEach(docSnap => {
                 novasFotos.push({ id: docSnap.id, ...docSnap.data() });
             });
-            
+
             novasFotos.sort((a, b) => (a.numeroFila || 0) - (b.numeroFila || 0));
 
             if (primeiraCarga) {
                 novasFotos.forEach(f => idsConhecidos.add(f.id));
                 primeiraCarga = false;
             } else {
+                const idsAtuaisNoBanco = new Set(novasFotos.map(f => f.id));
+
+                // Limpa IDs que foram removidos ou reprovados no painel
+                for (const idAntigo of idsConhecidos) {
+                    if (!idsAtuaisNoBanco.has(idAntigo)) {
+                        idsConhecidos.delete(idAntigo);
+                    }
+                }
+                filaPrioritaria = filaPrioritaria.filter(id => idsAtuaisNoBanco.has(id));
+
+                // Detecta fotos recém-aprovadas para furar a fila
                 novasFotos.forEach(f => {
                     if (!idsConhecidos.has(f.id)) {
                         idsConhecidos.add(f.id);
@@ -424,16 +628,28 @@
                 numeroDiscreto.style.opacity = 0;
                 clearTimeout(timerLoop);
                 timerLoop = null;
+                modoExibicaoAtual = null;
                 slotAtual = null;
-                indiceAtual = -1;
+                indiceNormal = -1;
                 contadorCicloMosaico = 0;
                 filaPrioritaria = [];
+                idsFuraFilaExibidos.clear();
                 idsConhecidos.clear();
             } else {
                 aguardando.style.display = 'none';
                 if (!timerLoop) rodarProximaFoto();
             }
         });
+
+        function fecharMosaicoEContinuar() {
+            camadaMosaico.classList.remove('mosaico-ativo');
+            setTimeout(() => {
+                if (!camadaMosaico.classList.contains('mosaico-ativo')) {
+                    camadaMosaico.innerHTML = '';
+                }
+            }, 800);
+            rodarProximaFoto();
+        }
 
         function exibirMosaicoUltimas15() {
             const ultimas15 = fotosAtivas.slice(-15);
@@ -443,23 +659,22 @@
             }
 
             const fotosEmbaralhadas = embaralhar(ultimas15);
+            const posicoesAleatorias = gerarPosicoesMosaicoAleatorias(fotosEmbaralhadas.length);
             const ordemSurgir = embaralhar(Array.from({ length: fotosEmbaralhadas.length }, (_, i) => i));
 
             camadaMosaico.innerHTML = '';
             numeroDiscreto.style.opacity = 0;
-            animarBarra(tempoMosaico);
 
             fotosEmbaralhadas.forEach((foto, idx) => {
-                const pos = gradePolaroid[idx];
-                const sinal = Math.random() < 0.5 ? -1 : 1;
-                const anguloFinal = sinal * (1.2 + Math.random() * 2.0);
-                const anguloInicial = anguloFinal * 3.5;
-                const delayMs = ordemSurgir[idx] * 140;
+                const pos = posicoesAleatorias[idx];
+                const anguloFinal = pos.angulo;
+                const anguloInicial = anguloFinal * 3.2;
+                const delayMs = ordemSurgir[idx] * 130;
 
                 const card = document.createElement('div');
                 card.className = 'polaroid-card';
-                card.style.left = `${pos.x}px`;
-                card.style.top = `${pos.y}px`;
+                card.style.left = `${pos.x.toFixed(1)}px`;
+                card.style.top = `${pos.y.toFixed(1)}px`;
                 card.style.setProperty('--rot-ini', `${anguloInicial.toFixed(2)}deg`);
                 card.style.setProperty('--rot-fim', `${anguloFinal.toFixed(2)}deg`);
                 card.style.setProperty('--delay', `${delayMs}ms`);
@@ -468,7 +683,7 @@
                 fotoBox.className = 'polaroid-foto-box';
 
                 const img = document.createElement('img');
-                img.src = foto.url_imagem || foto.url_thumb;
+                img.src = foto.url_imagem || foto.url_thumb || '';
                 img.alt = '';
                 fotoBox.appendChild(img);
 
@@ -496,60 +711,96 @@
             });
 
             camadaMosaico.classList.add('mosaico-ativo');
-
-            timerLoop = setTimeout(() => {
-                camadaMosaico.classList.remove('mosaico-ativo');
-                setTimeout(() => {
-                    if (!camadaMosaico.classList.contains('mosaico-ativo')) {
-                        camadaMosaico.innerHTML = '';
-                    }
-                }, 800);
-                rodarProximaFoto();
-            }, tempoMosaico);
+            agendarProximoPasso(tempoMosaico, 'mosaico');
         }
 
         function rodarProximaFoto() {
             if (fotosAtivas.length === 0) {
                 timerLoop = null;
+                modoExibicaoAtual = null;
                 return;
             }
 
-            if (contadorCicloMosaico >= 15) {
+            // Só entra no mosaico se não houver foto nova aguardando para furar a fila
+            if (filaPrioritaria.length === 0 && contadorCicloMosaico >= 15) {
                 contadorCicloMosaico = 0;
                 exibirMosaicoUltimas15();
                 return;
             }
 
             let proxFoto = null;
+            let veioDoFuraFila = false;
 
             while (filaPrioritaria.length > 0 && !proxFoto) {
                 const idPrioritario = filaPrioritaria.shift();
-                const idxEncontrado = fotosAtivas.findIndex(f => f.id === idPrioritario);
-                if (idxEncontrado !== -1) {
-                    indiceAtual = idxEncontrado;
-                    proxFoto = fotosAtivas[indiceAtual];
+                const encontrada = fotosAtivas.find(f => f.id === idPrioritario);
+                if (encontrada) {
+                    proxFoto = encontrada;
+                    veioDoFuraFila = true;
+                    idsFuraFilaExibidos.add(encontrada.id);
                 }
             }
 
             if (!proxFoto) {
-                indiceAtual++;
-                if (indiceAtual >= fotosAtivas.length) indiceAtual = 0;
-                proxFoto = fotosAtivas[indiceAtual];
+                let tentativas = 0;
+                while (tentativas < fotosAtivas.length) {
+                    indiceNormal++;
+                    if (indiceNormal >= fotosAtivas.length) {
+                        indiceNormal = 0;
+                        idsFuraFilaExibidos.clear();
+                    }
+                    const candidata = fotosAtivas[indiceNormal];
+                    if (!idsFuraFilaExibidos.has(candidata.id) || fotosAtivas.length === 1) {
+                        proxFoto = candidata;
+                        break;
+                    }
+                    idsFuraFilaExibidos.delete(candidata.id);
+                    tentativas++;
+                }
+                if (!proxFoto) {
+                    indiceNormal = 0;
+                    proxFoto = fotosAtivas[0];
+                }
             }
 
-            const imgUrl = proxFoto.url_imagem || proxFoto.url_thumb;
+            const imgPrincipal = proxFoto.url_imagem || proxFoto.url_thumb;
+            const imgFallback = proxFoto.url_thumb && proxFoto.url_thumb !== imgPrincipal ? proxFoto.url_thumb : null;
 
+            carregarEExibirFoto(proxFoto, imgPrincipal, imgFallback, veioDoFuraFila);
+        }
+
+        function carregarEExibirFoto(proxFoto, urlAtual, urlReserva, veioDoFuraFila) {
+            if (!urlAtual) {
+                timerLoop = setTimeout(rodarProximaFoto, 500);
+                return;
+            }
+
+            let finalizou = false;
             const imgPreload = new Image();
+
+            const timeoutCarregamento = setTimeout(() => {
+                if (finalizou) return;
+                finalizou = true;
+                if (urlReserva) {
+                    carregarEExibirFoto(proxFoto, urlReserva, null, veioDoFuraFila);
+                } else {
+                    timerLoop = setTimeout(rodarProximaFoto, 1000);
+                }
+            }, 8000);
+
             imgPreload.onload = () => {
+                if (finalizou) return;
+                finalizou = true;
+                clearTimeout(timeoutCarregamento);
+
                 numeroDiscreto.innerText = proxFoto.numeroFila ? `#${proxFoto.numeroFila}` : "";
                 numeroDiscreto.style.opacity = proxFoto.numeroFila ? 1 : 0;
-                animarBarra(tempoExibicao);
 
                 const entra = (slotAtual === 'A') ? fotoB : fotoA;
                 const sai = (slotAtual === 'A') ? fotoA : (slotAtual === 'B' ? fotoB : null);
 
                 entra.classList.remove('foto-ativa', 'foto-saindo');
-                entra.src = imgUrl;
+                entra.src = urlAtual;
                 void entra.offsetWidth;
                 entra.classList.add('foto-ativa');
 
@@ -566,12 +817,21 @@
 
                 slotAtual = (entra === fotoA) ? 'A' : 'B';
                 contadorCicloMosaico++;
-                timerLoop = setTimeout(rodarProximaFoto, tempoExibicao);
+                agendarProximoPasso(tempoExibicao, 'foto');
             };
+
             imgPreload.onerror = () => {
-                timerLoop = setTimeout(rodarProximaFoto, 2000);
+                if (finalizou) return;
+                finalizou = true;
+                clearTimeout(timeoutCarregamento);
+                if (urlReserva) {
+                    carregarEExibirFoto(proxFoto, urlReserva, null, veioDoFuraFila);
+                } else {
+                    timerLoop = setTimeout(rodarProximaFoto, 1500);
+                }
             };
-            imgPreload.src = imgUrl;
+
+            imgPreload.src = urlAtual;
         }
     </script>
 </body>
