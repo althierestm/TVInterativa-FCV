@@ -11,6 +11,7 @@
     <link rel="apple-touch-icon" href="logo%20icon%20TV%20do%20Ponto%20FCV.png">
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
     <script>
         if ('caches' in window) {
             caches.keys().then(function(names) {
@@ -33,7 +34,7 @@
         
         h1 { margin-top: 10px; font-size: 24px; color: #f1c40f; font-weight: 700; transition: color 0.5s; }
         p { font-size: 14px; color: #ecf0f1; margin-bottom: 20px; }
-        button, input { touch-action: manipulation; } 
+        button, input, select { touch-action: manipulation; } 
         
         #loginOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: inherit; z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; }
         .login-box { background: #34495e; padding: 40px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); width: 300px; max-width: 90%; transition: all 0.5s; }
@@ -98,25 +99,30 @@
         h2.comunicado-titulo { color: #3498db; }
         
         .grid-fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(85px, 1fr)); gap: 8px; margin-bottom: 30px; }
-        body.tema-festa .grid-fotos { grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 10px; }
+        body.tema-festa .grid-fotos { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
         
-        .card { background: #34495e; padding: 6px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); position: relative; }
+        .card { background: #34495e; padding: 6px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); position: relative; display: flex; flex-direction: column; justify-content: space-between; }
         body.tema-festa .card { padding: 8px; }
         .badge-numero { position: absolute; top: -5px; right: -5px; background: #e74c3c; color: white; border-radius: 50%; padding: 0 5px; height: 20px; font-size: 10px; font-weight: bold; display: flex; justify-content: center; align-items: center; z-index: 2; }
+        .badge-marcados-card { position: absolute; top: 12px; left: 12px; background: rgba(22, 160, 133, 0.92); color: white; border-radius: 4px; padding: 2px 6px; font-size: 8px; font-weight: 700; z-index: 2; box-shadow: 0 2px 4px rgba(0,0,0,0.5); }
         .card img, .card video { width: 100%; aspect-ratio: 1 / 1; border-radius: 4px; object-fit: cover; background: #000; }
-        body.tema-festa .card img { aspect-ratio: 3/4; margin-bottom: 8px; }
+        body.tema-festa .card img { aspect-ratio: 3/4; margin-bottom: 6px; }
         
-        .nome { font-weight: 700; margin: 6px 0 2px 0; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; }
+        .nome { font-weight: 700; margin: 4px 0 2px 0; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; }
         .setor { font-weight: 400; font-size: 9px; color: #bdc3c7; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .cpf-usuario { font-weight: 600; font-size: 8px; color: #f1c40f; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .ip-usuario { font-weight: 400; font-size: 8px; color: #95a5a6; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         
         .btn-group { display: flex; flex-direction: column; gap: 4px; }
         body.tema-festa .btn-group { gap: 5px; }
-        .btn-group button { font-family: 'Montserrat', sans-serif; padding: 5px 2px; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 9px; width: 100%; transition: background-color 0.2s; }
-        body.tema-festa .btn-group button { padding: 8px 4px; font-size: 10px; color: white; }
+        .btn-group button { font-family: 'Montserrat', sans-serif; padding: 5px 2px; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 9px; width: 100%; transition: background-color 0.2s, transform 0.1s; }
+        .btn-group button:active { transform: scale(0.97); }
+        body.tema-festa .btn-group button { padding: 7px 4px; font-size: 10px; color: white; }
         
         .btn-ver { background-color: #3498db; color: white; }
         .btn-ver:hover { background-color: #2980b9; }
+        .btn-dados { background-color: #16a085; color: white; border: 1px solid #1abc9c !important; }
+        .btn-dados:hover { background-color: #138d75; }
         .btn-aprovar { background-color: #2ecc71; color: white; }
         .btn-aprovar:hover { background-color: #27ae60; }
         .btn-apagar { background-color: #e74c3c; color: white; }
@@ -126,6 +132,66 @@
         
         .vazio { margin-top: 10px; color: #bdc3c7; font-style: italic; grid-column: 1 / -1; font-size: 13px; }
         body.tema-festa .vazio { color: #7f8c8d; text-align: center; }
+
+        /* Analytics & Participation Section (Festa) */
+        .analytics-festa-box { max-width: 800px; margin: 0 auto 25px auto; background: rgba(22, 33, 62, 0.9); border: 1px solid #0f3460; border-radius: 12px; padding: 18px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35); text-align: left; }
+        .analytics-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 12px; margin-bottom: 16px; }
+        .analytics-header h3 { margin: 0; font-size: 15px; color: #f1c40f; font-weight: 700; }
+        .kpi-grid-festa { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 18px; }
+        .kpi-card-festa { background: rgba(26, 26, 46, 0.95); border: 1px solid #0f3460; border-radius: 8px; padding: 10px 12px; text-align: center; }
+        .kpi-card-festa .kpi-valor { font-size: 20px; font-weight: 700; color: #2ecc71; display: block; }
+        .kpi-card-festa .kpi-label { font-size: 10px; color: #bdc3c7; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 3px; display: block; }
+        
+        .chart-controls-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+        .chart-controls-row span { font-size: 12px; font-weight: 700; color: #ecf0f1; }
+        .chart-toggle-group { display: flex; gap: 6px; }
+        .btn-chart-mode { background: #1a1a2e; color: #bdc3c7; border: 1px solid #0f3460; padding: 5px 10px; border-radius: 6px; font-size: 10px; font-weight: 600; cursor: pointer; font-family: 'Montserrat', sans-serif; transition: 0.2s; }
+        .btn-chart-mode.ativo { background: #e94560; color: white; border-color: #e94560; }
+        .chart-wrapper-festa { position: relative; width: 100%; min-height: 230px; max-height: 360px; background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 12px; box-sizing: border-box; margin-bottom: 20px; }
+        
+        .filtros-participantes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+        .filtros-participantes input, .filtros-participantes select { background: #1a1a2e; border: 1px solid #0f3460; color: white; padding: 8px 10px; border-radius: 6px; font-family: 'Montserrat', sans-serif; font-size: 11px; outline: none; }
+        .filtros-participantes input { flex: 1; min-width: 180px; }
+        .btn-exportar-csv { background: #16a085; color: white; border: none; padding: 8px 12px; border-radius: 6px; font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 700; cursor: pointer; transition: 0.2s; white-space: nowrap; }
+        .btn-exportar-csv:hover { background: #138d75; }
+        
+        .tabela-participantes-wrap { width: 100%; overflow-x: auto; max-height: 380px; overflow-y: auto; border: 1px solid #0f3460; border-radius: 8px; background: #1a1a2e; }
+        .tabela-participantes { width: 100%; border-collapse: collapse; font-size: 11px; text-align: left; }
+        .tabela-participantes th { background: #0f3460; color: #f1c40f; font-weight: 700; padding: 9px 10px; position: sticky; top: 0; z-index: 2; white-space: nowrap; }
+        .tabela-participantes td { padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.06); color: #ecf0f1; vertical-align: middle; }
+        .tabela-participantes tr:hover td { background: rgba(255,255,255,0.04); }
+        .pill-participacao { display: inline-block; padding: 2px 7px; border-radius: 10px; font-size: 9px; font-weight: 700; }
+        .pill-enviou { background: rgba(46, 204, 113, 0.2); color: #2ecc71; border: 1px solid rgba(46, 204, 113, 0.4); }
+        .pill-marcado { background: rgba(52, 152, 219, 0.2); color: #5dade2; border: 1px solid rgba(52, 152, 219, 0.4); }
+        .btn-dados-tabela { background: #16a085; color: white; border: none; padding: 5px 10px; border-radius: 5px; font-size: 10px; font-weight: 700; cursor: pointer; font-family: 'Montserrat', sans-serif; white-space: nowrap; }
+        .btn-dados-tabela:hover { background: #138d75; }
+
+        /* Modal Ficha do Colaborador */
+        #modalFichaColaborador { display: none; position: fixed; z-index: 10001; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.88); align-items: center; justify-content: center; padding: 15px; box-sizing: border-box; }
+        .ficha-box { background: #16213e; border: 1px solid #0f3460; border-radius: 14px; width: 460px; max-width: 100%; max-height: 90vh; overflow-y: auto; padding: 22px; box-shadow: 0 15px 40px rgba(0,0,0,0.85); text-align: left; position: relative; }
+        .ficha-topo { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 12px; margin-bottom: 15px; }
+        .ficha-topo h3 { margin: 0; font-size: 16px; color: #2ecc71; font-weight: 700; }
+        .btn-fechar-ficha { background: none; border: none; color: #bdc3c7; font-size: 26px; line-height: 1; cursor: pointer; padding: 0 4px; }
+        .btn-fechar-ficha:hover { color: #fff; }
+        .ficha-midia-row { display: flex; gap: 14px; align-items: center; background: #1a1a2e; border: 1px solid #0f3460; padding: 10px; border-radius: 10px; margin-bottom: 15px; }
+        .ficha-midia-row img { width: 74px; height: 96px; object-fit: cover; border-radius: 6px; background: #000; cursor: pointer; flex-shrink: 0; }
+        .ficha-resumo-info { flex: 1; overflow: hidden; }
+        .ficha-resumo-info h4 { margin: 0 0 4px 0; font-size: 14px; color: #fff; }
+        .ficha-resumo-info p { margin: 2px 0; font-size: 11px; color: #bdc3c7; }
+        .ficha-grid-dados { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 15px; }
+        @media(max-width: 440px) { .ficha-grid-dados { grid-template-columns: 1fr; } }
+        .ficha-campo { background: #1a1a2e; border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 8px 10px; }
+        .ficha-campo.full { grid-column: 1 / -1; }
+        .ficha-campo label { display: block; font-size: 9px; text-transform: uppercase; color: #95a5a6; font-weight: 700; margin-bottom: 3px; letter-spacing: 0.5px; }
+        .ficha-campo-valor { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #fff; word-break: break-word; }
+        .btn-copiar-mini { background: rgba(52, 152, 219, 0.2); border: 1px solid #3498db; color: #5dade2; font-size: 9px; padding: 2px 6px; border-radius: 4px; cursor: pointer; font-family: 'Montserrat', sans-serif; font-weight: 700; flex-shrink: 0; }
+        .btn-copiar-mini:hover { background: #3498db; color: white; }
+        .ficha-secao-titulo { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: #f1c40f; font-weight: 700; margin: 14px 0 8px 0; display: flex; justify-content: space-between; align-items: center; }
+        .lista-marcados-ficha { display: flex; flex-direction: column; gap: 6px; }
+        .item-marcado-ficha { background: rgba(22, 160, 133, 0.14); border: 1px solid rgba(26, 188, 156, 0.35); padding: 7px 10px; border-radius: 6px; font-size: 11px; color: #ecf0f1; display: flex; justify-content: space-between; align-items: center; }
+        .item-marcado-ficha span { font-size: 10px; color: #1abc9c; font-weight: 600; }
+        .btn-fechar-ficha-rodape { width: 100%; margin-top: 16px; padding: 10px; background: #0f3460; color: white; border: none; border-radius: 8px; font-weight: 700; font-family: 'Montserrat', sans-serif; font-size: 12px; cursor: pointer; }
+        .btn-fechar-ficha-rodape:hover { background: #1b4f72; }
         
         .painel-comunicados { background: #34495e; padding: 15px; border-radius: 8px; max-width: 600px; margin: 0 auto 30px auto; display: flex; flex-wrap: wrap; gap: 15px; text-align: left; }
         .col-com { flex: 1; min-width: 250px; display: flex; flex-direction: column; gap: 8px; }
@@ -157,7 +223,7 @@
         .btn-salvar-config { width: 100%; padding: 12px; background: #2ecc71; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-family: 'Montserrat', sans-serif; font-size: 14px; margin-bottom: 10px; }
         .btn-cancelar-config { width: 100%; padding: 10px; background: #7f8c8d; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-family: 'Montserrat', sans-serif; font-size: 13px; }
         
-        #modalVerFoto { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.95); align-items: center; justify-content: center; }
+        #modalVerFoto { display: none; position: fixed; z-index: 10005; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.95); align-items: center; justify-content: center; }
         #modalImg { max-width: 95%; max-height: 85vh; border-radius: 8px; object-fit: contain; }
         #modalVid { max-width: 95%; max-height: 85vh; border-radius: 8px; display: none; }
         .fechar-modal { position: absolute; top: 15px; right: 25px; color: white; font-size: 40px; font-weight: bold; cursor: pointer; }
@@ -249,6 +315,14 @@
                 content.classList.toggle('active');
                 if (content.classList.contains('active')) { svg.style.transform = 'rotate(180deg)'; } else { svg.style.transform = 'rotate(0deg)'; }
             });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    fecharModal();
+                    fecharFichaColaborador();
+                    fecharModalConfig();
+                }
+            });
         });
 
         function abrirModal(url, isVideo = false) { 
@@ -267,6 +341,17 @@
         }
         function fecharModalConfig() {
             document.getElementById('modalConfigCom').style.display = 'none';
+        }
+        function fecharFichaColaborador() {
+            document.getElementById('modalFichaColaborador').style.display = 'none';
+        }
+        function copiarTextoFicha(texto, btn) {
+            if (!texto || texto === 'Não informado' || texto === '-') return;
+            navigator.clipboard.writeText(texto).then(() => {
+                const original = btn.innerText;
+                btn.innerText = 'Copiado';
+                setTimeout(() => { btn.innerText = original; }, 1500);
+            });
         }
     </script>
 </head>
@@ -318,6 +403,17 @@
             </div>
             <button class="btn-salvar-config" id="btnSalvarConfig">Salvar e Concluir</button>
             <button class="btn-cancelar-config" onclick="fecharModalConfig()">Cancelar</button>
+        </div>
+    </div>
+
+    <div id="modalFichaColaborador" onclick="if(event.target === this) fecharFichaColaborador()">
+        <div class="ficha-box">
+            <div class="ficha-topo">
+                <h3 id="tituloFichaColaborador">Ficha do Colaborador</h3>
+                <button class="btn-fechar-ficha" onclick="fecharFichaColaborador()">&times;</button>
+            </div>
+            <div id="conteudoFichaColaborador"></div>
+            <button class="btn-fechar-ficha-rodape" onclick="fecharFichaColaborador()">Fechar Ficha</button>
         </div>
     </div>
     
@@ -377,15 +473,15 @@
                 <h3>Textos do Aplicativo (Celular)</h3>
                 <div class="upload-row">
                     <label>Nome da Ação (Título):</label>
-                    <input type="text" id="inpTituloFesta" placeholder="Ex: Tardezinha FCV 2026" style="background:#1a1a2e; border:1px solid #0f3460; color:white; padding:10px; border-radius:6px; width:100%; font-family:'Montserrat', sans-serif;">
+                    <input type="text" id="inpTituloFesta" placeholder="Ex: Tardezinha FCV 2026" style="background:#1a1a2e; border:1px solid #0f3460; color:white; padding:10px; border-radius:6px; width:100%; font-family:'Montserrat', sans-serif; box-sizing:border-box;">
                 </div>
                 <div class="upload-row">
                     <label>Subtítulo:</label>
-                    <input type="text" id="inpSubtituloFesta" placeholder="Ex: Tire sua foto ao vivo para o Telão da Festa!" style="background:#1a1a2e; border:1px solid #0f3460; color:white; padding:10px; border-radius:6px; width:100%; font-family:'Montserrat', sans-serif;">
+                    <input type="text" id="inpSubtituloFesta" placeholder="Ex: Tire sua foto ao vivo para o Telão da Festa!" style="background:#1a1a2e; border:1px solid #0f3460; color:white; padding:10px; border-radius:6px; width:100%; font-family:'Montserrat', sans-serif; box-sizing:border-box;">
                 </div>
                 <div class="upload-row">
                     <label>Aviso / Mensagem de Privacidade:</label>
-                    <input type="text" id="inpAvisoFesta" placeholder="Ex: Suas fotos aparecerão ao vivo no painel..." style="background:#1a1a2e; border:1px solid #0f3460; color:white; padding:10px; border-radius:6px; width:100%; font-family:'Montserrat', sans-serif;">
+                    <input type="text" id="inpAvisoFesta" placeholder="Ex: Suas fotos aparecerão ao vivo no painel..." style="background:#1a1a2e; border:1px solid #0f3460; color:white; padding:10px; border-radius:6px; width:100%; font-family:'Montserrat', sans-serif; box-sizing:border-box;">
                 </div>
                 <div style="display:flex; gap:15px; align-items: center; margin-bottom: 15px; width: 100%;">
                     <div style="flex:1;">
@@ -406,6 +502,76 @@
             
             <h2 class="titulo-festa" style="color: #2ecc71;">Fotos no Telão (<span id="countAprovadasFesta">0</span>)</h2>
             <div class="grid-fotos" id="listaAprovadasFesta" style="max-width: 800px; margin: 0 auto;"></div>
+
+            <h2 class="titulo-festa" style="color: #3498db;">Engajamento e Listagem de Participantes</h2>
+            <div class="analytics-festa-box">
+                <div class="analytics-header">
+                    <h3>Indicadores de Participação da Festa</h3>
+                    <button class="btn-exportar-csv" id="btnExportarCsvFesta">Exportar Listagem CSV</button>
+                </div>
+
+                <div class="kpi-grid-festa">
+                    <div class="kpi-card-festa">
+                        <span class="kpi-valor" id="kpiFotosValidasFesta">0</span>
+                        <span class="kpi-label">Fotos Válidas</span>
+                    </div>
+                    <div class="kpi-card-festa">
+                        <span class="kpi-valor" id="kpiParticipantesUnicosFesta" style="color:#f1c40f;">0</span>
+                        <span class="kpi-label">Participantes Únicos</span>
+                    </div>
+                    <div class="kpi-card-festa">
+                        <span class="kpi-valor" id="kpiTotalMarcacoesFesta" style="color:#1abc9c;">0</span>
+                        <span class="kpi-label">Pessoas Marcadas</span>
+                    </div>
+                    <div class="kpi-card-festa">
+                        <span class="kpi-valor" id="kpiSetoresAtivosFesta" style="color:#5dade2;">0</span>
+                        <span class="kpi-label">Setores Ativos</span>
+                    </div>
+                </div>
+
+                <div class="chart-controls-row">
+                    <span>Gráfico dos Setores Mais Engajados</span>
+                    <div class="chart-toggle-group">
+                        <button type="button" class="btn-chart-mode ativo" id="btnModoGraficoEnvios" onclick="alternarModoGraficoFesta('envios')">Fotos Enviadas</button>
+                        <button type="button" class="btn-chart-mode" id="btnModoGraficoTotal" onclick="alternarModoGraficoFesta('total')">Envios + Marcados</button>
+                    </div>
+                </div>
+                <div class="chart-wrapper-festa" id="wrapperGraficoSetoresFesta">
+                    <canvas id="canvasGraficoSetoresFesta"></canvas>
+                </div>
+
+                <div class="filtros-participantes">
+                    <input type="text" id="buscaParticipanteFesta" placeholder="Buscar por nome, CPF, setor ou IP...">
+                    <select id="filtroTipoParticipanteFesta">
+                        <option value="todos">Todos os Participantes</option>
+                        <option value="enviou">Enviaram Foto</option>
+                        <option value="apenas_marcado">Apenas Marcados</option>
+                        <option value="marcou">Marcaram Colegas</option>
+                    </select>
+                    <select id="filtroSetorParticipanteFesta">
+                        <option value="todos">Todos os Setores</option>
+                    </select>
+                </div>
+
+                <div class="tabela-participantes-wrap">
+                    <table class="tabela-participantes">
+                        <thead>
+                            <tr>
+                                <th>Colaborador</th>
+                                <th>CPF</th>
+                                <th>Setor</th>
+                                <th>IP(s)</th>
+                                <th>Enviadas</th>
+                                <th>Marcado</th>
+                                <th>Ficha</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyParticipantesFesta">
+                            <tr><td colspan="7" style="text-align:center; color:#7f8c8d; padding:16px;">Carregando participantes...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
             
             <div style="max-width: 800px; width: 100%; border-top: 1px dashed #7f8c8d; margin: 25px auto 0 auto; padding-top: 15px;">
                 <div class="accordion-header" id="btnAccordionLixeiraFesta" style="font-size: 16px; color: #e74c3c;">
@@ -564,7 +730,7 @@
         </div>
     </div>
     
-    <div id="modalVerFoto">
+    <div id="modalVerFoto" onclick="if(event.target === this) fecharModal()">
         <span class="fechar-modal" onclick="fecharModal()">&times;</span>
         <img id="modalImg" src="" alt="Foto Ampliada">
         <video id="modalVid" controls></video>
@@ -599,6 +765,119 @@
             inscricoesGlobais = [];
         }
 
+        function escapeHtml(valor) {
+            if (valor === null || valor === undefined) return "";
+            return String(valor)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function formatarCPF(cpfRaw) {
+            if (!cpfRaw) return "Não informado";
+            const str = String(cpfRaw).trim();
+            if (!str) return "Não informado";
+            const digitos = str.replace(/\D/g, "");
+            if (digitos.length === 11) {
+                return digitos.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+            }
+            return str;
+        }
+
+        function normalizarChaveTexto(txt) {
+            return String(txt || "")
+                .trim()
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/[^a-z0-9\s]/g, "")
+                .replace(/\s+/g, " ");
+        }
+
+        function formatarDataHoraFesta(dados) {
+            const bruto = dados.timestamp || dados.data_envio || dados.criado_em || dados.createdAt || dados.dataHora;
+            if (!bruto) return "Não registrado";
+            let dataObj = null;
+            if (typeof bruto === "object" && typeof bruto.toDate === "function") {
+                dataObj = bruto.toDate();
+            } else if (typeof bruto === "object" && typeof bruto.seconds === "number") {
+                dataObj = new Date(bruto.seconds * 1000);
+            } else if (typeof bruto === "number") {
+                dataObj = new Date(bruto < 1e12 ? bruto * 1000 : bruto);
+            } else if (typeof bruto === "string") {
+                const parsed = new Date(bruto);
+                if (!isNaN(parsed.getTime())) dataObj = parsed;
+                else return bruto;
+            }
+            if (!dataObj || isNaN(dataObj.getTime())) return "Não registrado";
+            return dataObj.toLocaleString("pt-BR", {
+                day: "2-digit", month: "2-digit", year: "numeric",
+                hour: "2-digit", minute: "2-digit", second: "2-digit"
+            });
+        }
+
+        function extrairMarcadosFesta(dados) {
+            const candidatos = [
+                dados.marcados,
+                dados.pessoas_marcadas,
+                dados.colaboradores_marcados,
+                dados.marcacoes,
+                dados.marcou,
+                dados.acompanhantes,
+                dados.colegas,
+                dados.tagged
+            ];
+            let bruto = null;
+            for (const item of candidatos) {
+                if (item !== undefined && item !== null && item !== "") {
+                    bruto = item;
+                    break;
+                }
+            }
+            if (!bruto) return [];
+
+            const resultado = [];
+            if (Array.isArray(bruto)) {
+                bruto.forEach(entry => {
+                    if (typeof entry === "string" && entry.trim()) {
+                        resultado.push({ nome: entry.trim(), setor: "", cpf: "" });
+                    } else if (entry && typeof entry === "object") {
+                        const nome = entry.nome || entry.name || entry.colaborador || entry.titulo || "";
+                        const setor = entry.setor || entry.departamento || entry.sector || "";
+                        const cpf = entry.cpf || "";
+                        if (String(nome).trim()) {
+                            resultado.push({
+                                nome: String(nome).trim(),
+                                setor: String(setor).trim(),
+                                cpf: String(cpf).trim()
+                            });
+                        }
+                    }
+                });
+            } else if (typeof bruto === "string") {
+                bruto.split(/[,;\n|]+/).forEach(parte => {
+                    if (parte.trim()) {
+                        resultado.push({ nome: parte.trim(), setor: "", cpf: "" });
+                    }
+                });
+            } else if (typeof bruto === "object") {
+                Object.values(bruto).forEach(entry => {
+                    if (typeof entry === "string" && entry.trim()) {
+                        resultado.push({ nome: entry.trim(), setor: "", cpf: "" });
+                    } else if (entry && typeof entry === "object" && (entry.nome || entry.name)) {
+                        resultado.push({
+                            nome: String(entry.nome || entry.name).trim(),
+                            setor: String(entry.setor || "").trim(),
+                            cpf: String(entry.cpf || "").trim()
+                        });
+                    }
+                });
+            }
+            return resultado;
+        }
+
         window.iniciarBancoFesta = function() {
             limparInscricoes();
             const listaPendentesFesta = document.getElementById('listaPendentesFesta');
@@ -611,6 +890,11 @@
             let bloqueioAprovacaoFesta = false;
             let qtdPendentesFesta = 0; let qtdAprovadasFesta = 0;
             let fotosFestaPendentes = []; let fotosFestaAprovadas = [];
+            let fotosPorIdFesta = {};
+            let participantesConsolidadosFesta = [];
+            let participantesPorChaveFesta = {};
+            let modoGraficoFesta = 'envios';
+            let graficoSetoresInstance = null;
 
             function atualizarContadoresFesta() {
                 document.getElementById('lblTotalFesta').innerText = qtdPendentesFesta + qtdAprovadasFesta;
@@ -634,9 +918,510 @@
                 const divRanking = document.getElementById('rankingSetoresFesta');
                 if (ranking.length === 0) return divRanking.innerHTML = "<span style='color:#7f8c8d; font-size:12px;'>Nenhum dado captado...</span>";
                 let html = "";
-                ranking.forEach(item => { html += `<span class="badge-setor">${item.label} <b>${item.count}</b></span>`; });
+                ranking.forEach(item => { html += `<span class="badge-setor">${escapeHtml(item.label)} <b>${item.count}</b></span>`; });
                 divRanking.innerHTML = html;
             }
+
+            function consolidarParticipantesFesta() {
+                const todasAsFotos = [...fotosFestaPendentes, ...fotosFestaAprovadas];
+                const mapa = {};
+
+                const obterOuCriarPessoa = (nome, cpf, setor) => {
+                    const cpfDigitos = String(cpf || "").replace(/\D/g, "");
+                    const nomeNorm = normalizarChaveTexto(nome);
+                    const chave = cpfDigitos.length === 11 ? `cpf_${cpfDigitos}` : `nome_${nomeNorm || "sem_nome"}`;
+
+                    if (!mapa[chave]) {
+                        mapa[chave] = {
+                            chave: chave,
+                            nome: String(nome || "Colaborador sem nome").trim(),
+                            cpf: cpfDigitos.length === 11 ? cpfDigitos : String(cpf || "").trim(),
+                            setor: String(setor || "").trim(),
+                            ips: new Set(),
+                            fotosEnviadas: [],
+                            fotosOndeFoiMarcado: []
+                        };
+                    } else {
+                        if ((!mapa[chave].cpf || mapa[chave].cpf === "") && cpf) {
+                            mapa[chave].cpf = cpfDigitos.length === 11 ? cpfDigitos : String(cpf).trim();
+                        }
+                        if ((!mapa[chave].setor || mapa[chave].setor === "") && setor) {
+                            mapa[chave].setor = String(setor).trim();
+                        }
+                        if (mapa[chave].nome === "Colaborador sem nome" && nome) {
+                            mapa[chave].nome = String(nome).trim();
+                        }
+                    }
+                    return mapa[chave];
+                };
+
+                let totalMarcacoes = 0;
+
+                todasAsFotos.forEach(foto => {
+                    const marcados = extrairMarcadosFesta(foto);
+                    const remetente = obterOuCriarPessoa(foto.nome, foto.cpf, foto.setor);
+                    if (foto.ip) remetente.ips.add(String(foto.ip).trim());
+                    remetente.fotosEnviadas.push({
+                        ...foto,
+                        marcadosLista: marcados
+                    });
+
+                    marcados.forEach(m => {
+                        totalMarcacoes++;
+                        const pessoaMarcada = obterOuCriarPessoa(m.nome, m.cpf, m.setor);
+                        pessoaMarcada.fotosOndeFoiMarcado.push({
+                            ...foto,
+                            marcadosLista: marcados
+                        });
+                    });
+                });
+
+                participantesPorChaveFesta = mapa;
+                participantesConsolidadosFesta = Object.values(mapa).sort((a, b) => {
+                    const totalA = a.fotosEnviadas.length + a.fotosOndeFoiMarcado.length;
+                    const totalB = b.fotosEnviadas.length + b.fotosOndeFoiMarcado.length;
+                    if (totalB !== totalA) return totalB - totalA;
+                    if (b.fotosEnviadas.length !== a.fotosEnviadas.length) return b.fotosEnviadas.length - a.fotosEnviadas.length;
+                    return a.nome.localeCompare(b.nome, 'pt-BR');
+                });
+
+                const setoresSet = new Set();
+                participantesConsolidadosFesta.forEach(p => {
+                    if (p.setor && p.setor.trim() !== "") setoresSet.add(p.setor.trim());
+                });
+
+                document.getElementById('kpiFotosValidasFesta').innerText = todasAsFotos.length;
+                document.getElementById('kpiParticipantesUnicosFesta').innerText = participantesConsolidadosFesta.length;
+                document.getElementById('kpiTotalMarcacoesFesta').innerText = totalMarcacoes;
+                document.getElementById('kpiSetoresAtivosFesta').innerText = setoresSet.size;
+
+                atualizarSelectSetoresFesta();
+                renderizarGraficoSetoresFesta();
+                renderizarTabelaParticipantesFesta();
+            }
+
+            function atualizarSelectSetoresFesta() {
+                const select = document.getElementById('filtroSetorParticipanteFesta');
+                const valorAtual = select.value;
+                const setoresMap = {};
+
+                participantesConsolidadosFesta.forEach(p => {
+                    const label = p.setor && p.setor.trim() !== "" ? p.setor.trim() : "Não Informado";
+                    const norm = normalizarChaveTexto(label);
+                    if (!setoresMap[norm]) setoresMap[norm] = label;
+                });
+
+                const opcoes = Object.entries(setoresMap).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'));
+                let html = `<option value="todos">Todos os Setores</option>`;
+                opcoes.forEach(([norm, label]) => {
+                    html += `<option value="${escapeHtml(norm)}">${escapeHtml(label)}</option>`;
+                });
+                select.innerHTML = html;
+                if ([...select.options].some(o => o.value === valorAtual)) {
+                    select.value = valorAtual;
+                }
+            }
+
+            function renderizarGraficoSetoresFesta() {
+                const contagem = {};
+
+                if (modoGraficoFesta === 'envios') {
+                    const todasAsFotos = [...fotosFestaPendentes, ...fotosFestaAprovadas];
+                    todasAsFotos.forEach(foto => {
+                        const label = foto.setor && foto.setor.trim() !== "" ? foto.setor.trim() : "Não Informado";
+                        const norm = normalizarChaveTexto(label);
+                        if (!contagem[norm]) contagem[norm] = { label, count: 0 };
+                        contagem[norm].count++;
+                    });
+                } else {
+                    participantesConsolidadosFesta.forEach(p => {
+                        const label = p.setor && p.setor.trim() !== "" ? p.setor.trim() : "Não Informado";
+                        const norm = normalizarChaveTexto(label);
+                        const engajamento = p.fotosEnviadas.length + p.fotosOndeFoiMarcado.length;
+                        if (!contagem[norm]) contagem[norm] = { label, count: 0 };
+                        contagem[norm].count += engajamento;
+                    });
+                }
+
+                const topSetores = Object.values(contagem)
+                    .sort((a, b) => b.count - a.count)
+                    .slice(0, 10);
+
+                const wrapper = document.getElementById('wrapperGraficoSetoresFesta');
+                let canvas = document.getElementById('canvasGraficoSetoresFesta');
+
+                if (topSetores.length === 0) {
+                    if (graficoSetoresInstance) {
+                        graficoSetoresInstance.destroy();
+                        graficoSetoresInstance = null;
+                    }
+                    wrapper.innerHTML = `<div style="display:flex; align-items:center; justify-content:center; height:180px; color:#7f8c8d; font-size:12px;">Nenhuma participação registrada ainda para gerar o gráfico.</div>`;
+                    return;
+                }
+
+                if (!canvas) {
+                    wrapper.innerHTML = `<canvas id="canvasGraficoSetoresFesta"></canvas>`;
+                    canvas = document.getElementById('canvasGraficoSetoresFesta');
+                }
+
+                const labels = topSetores.map(s => s.label);
+                const valores = topSetores.map(s => s.count);
+                const tituloDataset = modoGraficoFesta === 'envios' ? 'Fotos Enviadas' : 'Total de Participações (Envios + Marcados)';
+                const cores = [
+                    '#2ecc71', '#1abc9c', '#3498db', '#f1c40f', '#e67e22',
+                    '#e94560', '#9b59b6', '#16a085', '#2980b9', '#f39c12'
+                ];
+
+                if (typeof window.Chart !== 'undefined') {
+                    if (graficoSetoresInstance) {
+                        graficoSetoresInstance.data.labels = labels;
+                        graficoSetoresInstance.data.datasets[0].label = tituloDataset;
+                        graficoSetoresInstance.data.datasets[0].data = valores;
+                        graficoSetoresInstance.update('none');
+                    } else {
+                        graficoSetoresInstance = new window.Chart(canvas.getContext('2d'), {
+                            type: 'bar',
+                            data: {
+                                labels: labels,
+                                datasets: [{
+                                    label: tituloDataset,
+                                    data: valores,
+                                    backgroundColor: labels.map((_, idx) => cores[idx % cores.length]),
+                                    borderRadius: 6,
+                                    borderSkipped: false,
+                                    barThickness: 18
+                                }]
+                            },
+                            options: {
+                                indexAxis: 'y',
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: {
+                                    legend: { display: false },
+                                    tooltip: {
+                                        backgroundColor: '#16213e',
+                                        titleColor: '#f1c40f',
+                                        bodyColor: '#ffffff',
+                                        borderColor: '#0f3460',
+                                        borderWidth: 1
+                                    }
+                                },
+                                scales: {
+                                    x: {
+                                        beginAtZero: true,
+                                        ticks: { color: '#bdc3c7', precision: 0, font: { family: 'Montserrat', size: 10 } },
+                                        grid: { color: 'rgba(255,255,255,0.06)' }
+                                    },
+                                    y: {
+                                        ticks: { color: '#ecf0f1', font: { family: 'Montserrat', size: 11, weight: '600' } },
+                                        grid: { display: false }
+                                    }
+                                }
+                            }
+                        });
+                    }
+                } else {
+                    const maxVal = Math.max(...valores, 1);
+                    let fallbackHtml = `<div style="display:flex; flex-direction:column; gap:8px;">`;
+                    topSetores.forEach((item, idx) => {
+                        const pct = Math.round((item.count / maxVal) * 100);
+                        fallbackHtml += `
+                            <div>
+                                <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:3px;">
+                                    <span>${escapeHtml(item.label)}</span>
+                                    <strong style="color:#2ecc71;">${item.count}</strong>
+                                </div>
+                                <div style="width:100%; height:8px; background:rgba(255,255,255,0.08); border-radius:4px; overflow:hidden;">
+                                    <div style="width:${pct}%; height:100%; background:${cores[idx % cores.length]};"></div>
+                                </div>
+                            </div>`;
+                    });
+                    fallbackHtml += `</div>`;
+                    wrapper.innerHTML = fallbackHtml;
+                }
+            }
+
+            function renderizarTabelaParticipantesFesta() {
+                const tbody = document.getElementById('tbodyParticipantesFesta');
+                const termo = normalizarChaveTexto(document.getElementById('buscaParticipanteFesta').value);
+                const filtroTipo = document.getElementById('filtroTipoParticipanteFesta').value;
+                const filtroSetor = document.getElementById('filtroSetorParticipanteFesta').value;
+
+                const filtrados = participantesConsolidadosFesta.filter(p => {
+                    const enviadas = p.fotosEnviadas.length;
+                    const marcada = p.fotosOndeFoiMarcado.length;
+                    const marcouAlguem = p.fotosEnviadas.some(f => f.marcadosLista && f.marcadosLista.length > 0);
+
+                    if (filtroTipo === 'enviou' && enviadas === 0) return false;
+                    if (filtroTipo === 'apenas_marcado' && (enviadas > 0 || marcada === 0)) return false;
+                    if (filtroTipo === 'marcou' && !marcouAlguem) return false;
+
+                    const setorLabel = p.setor && p.setor.trim() !== "" ? p.setor.trim() : "Não Informado";
+                    if (filtroSetor !== 'todos' && normalizarChaveTexto(setorLabel) !== filtroSetor) return false;
+
+                    if (termo) {
+                        const ipsStr = Array.from(p.ips).join(" ");
+                        const alvo = normalizarChaveTexto(`${p.nome} ${p.cpf} ${formatarCPF(p.cpf)} ${setorLabel} ${ipsStr}`);
+                        if (!alvo.includes(termo)) return false;
+                    }
+                    return true;
+                });
+
+                if (filtrados.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#7f8c8d; padding:16px;">Nenhum participante encontrado com os filtros atuais.</td></tr>`;
+                    return;
+                }
+
+                let html = "";
+                filtrados.forEach(p => {
+                    const cpfFmt = formatarCPF(p.cpf);
+                    const setorFmt = p.setor && p.setor.trim() !== "" ? p.setor.trim() : "Não informado";
+                    const ipsArr = Array.from(p.ips);
+                    const ipsFmt = ipsArr.length > 0 ? ipsArr.join(", ") : "-";
+
+                    html += `
+                        <tr>
+                            <td><strong>${escapeHtml(p.nome)}</strong></td>
+                            <td style="white-space:nowrap; color:#f1c40f;">${escapeHtml(cpfFmt)}</td>
+                            <td>${escapeHtml(setorFmt)}</td>
+                            <td style="font-size:10px; color:#95a5a6;">${escapeHtml(ipsFmt)}</td>
+                            <td><span class="pill-participacao pill-enviou">${p.fotosEnviadas.length}</span></td>
+                            <td><span class="pill-participacao pill-marcado">${p.fotosOndeFoiMarcado.length}</span></td>
+                            <td><button type="button" class="btn-dados-tabela" onclick="abrirFichaPorColaborador('${escapeHtml(p.chave)}')">Dados</button></td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+            }
+
+            window.alternarModoGraficoFesta = function(modo) {
+                modoGraficoFesta = modo;
+                document.getElementById('btnModoGraficoEnvios').classList.toggle('ativo', modo === 'envios');
+                document.getElementById('btnModoGraficoTotal').classList.toggle('ativo', modo === 'total');
+                renderizarGraficoSetoresFesta();
+            };
+
+            document.getElementById('buscaParticipanteFesta').oninput = renderizarTabelaParticipantesFesta;
+            document.getElementById('filtroTipoParticipanteFesta').onchange = renderizarTabelaParticipantesFesta;
+            document.getElementById('filtroSetorParticipanteFesta').onchange = renderizarTabelaParticipantesFesta;
+
+            document.getElementById('btnExportarCsvFesta').onclick = () => {
+                if (participantesConsolidadosFesta.length === 0) {
+                    return alert("Nenhum participante registrado para exportar.");
+                }
+                const linhas = [
+                    ["Nome", "CPF", "Setor", "IPs", "Fotos Enviadas", "Vezes Marcado", "Total Participacoes", "Pessoas que Marcou"].join(";")
+                ];
+                participantesConsolidadosFesta.forEach(p => {
+                    const marcadosSet = new Set();
+                    p.fotosEnviadas.forEach(f => {
+                        (f.marcadosLista || []).forEach(m => marcadosSet.add(m.nome));
+                    });
+                    const cols = [
+                        `"${String(p.nome).replace(/"/g, '""')}"`,
+                        `"${formatarCPF(p.cpf)}"`,
+                        `"${String(p.setor || "Não informado").replace(/"/g, '""')}"`,
+                        `"${Array.from(p.ips).join(", ") || "-"}"`,
+                        p.fotosEnviadas.length,
+                        p.fotosOndeFoiMarcado.length,
+                        p.fotosEnviadas.length + p.fotosOndeFoiMarcado.length,
+                        `"${Array.from(marcadosSet).join(", ").replace(/"/g, '""')}"`
+                    ];
+                    linhas.push(cols.join(";"));
+                });
+                const blob = new Blob(["\uFEFF" + linhas.join("\n")], { type: "text/csv;charset=utf-8;" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `participantes_festa_fcv_${new Date().toISOString().slice(0, 10)}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            };
+
+            window.abrirFichaFotoFesta = function(id) {
+                const dados = fotosPorIdFesta[id];
+                if (!dados) return alert("Dados da foto não encontrados.");
+
+                const marcados = extrairMarcadosFesta(dados);
+                const cpfFmt = formatarCPF(dados.cpf);
+                const ipFmt = dados.ip ? String(dados.ip).trim() : "Não registrado";
+                const setorFmt = dados.setor && dados.setor.trim() !== "" ? dados.setor.trim() : "Não informado";
+                const dataHoraFmt = formatarDataHoraFesta(dados);
+                const legenda = dados.legenda || dados.mensagem || dados.texto || dados.descricao || "";
+                const statusLabel = dados.status === 'aprovado' ? 'No Telão (Aprovada)' : (dados.status === 'excluido' ? 'Na Lixeira' : 'Aguardando Aprovação');
+                const statusCor = dados.status === 'aprovado' ? '#2ecc71' : (dados.status === 'excluido' ? '#e74c3c' : '#f1c40f');
+
+                let htmlMarcados = "";
+                if (marcados.length === 0) {
+                    htmlMarcados = `<div style="background:#1a1a2e; border:1px dashed rgba(255,255,255,0.12); padding:10px; border-radius:6px; font-size:11px; color:#7f8c8d;">Nenhuma pessoa marcada nesta foto.</div>`;
+                } else {
+                    htmlMarcados = `<div class="lista-marcados-ficha">`;
+                    marcados.forEach(m => {
+                        const detalheSetor = m.setor ? m.setor : (m.cpf ? formatarCPF(m.cpf) : "Marcado na foto");
+                        htmlMarcados += `
+                            <div class="item-marcado-ficha">
+                                <strong>${escapeHtml(m.nome)}</strong>
+                                <span>${escapeHtml(detalheSetor)}</span>
+                            </div>`;
+                    });
+                    htmlMarcados += `</div>`;
+                }
+
+                const camposPadrao = new Set([
+                    'id', 'nome', 'cpf', 'setor', 'ip', 'status', 'numeroFila',
+                    'url_imagem', 'url_thumb', 'timestamp', 'data_envio', 'criado_em',
+                    'createdAt', 'dataHora', 'marcados', 'pessoas_marcadas',
+                    'colaboradores_marcados', 'marcacoes', 'marcou', 'acompanhantes',
+                    'colegas', 'tagged', 'legenda', 'mensagem', 'texto', 'descricao'
+                ]);
+
+                let htmlExtras = "";
+                Object.entries(dados).forEach(([chave, valor]) => {
+                    if (camposPadrao.has(chave) || valor === null || valor === undefined || valor === "") return;
+                    const valorTexto = typeof valor === "object" ? JSON.stringify(valor) : String(valor);
+                    htmlExtras += `
+                        <div class="ficha-campo">
+                            <label>${escapeHtml(chave)}</label>
+                            <div class="ficha-campo-valor"><span>${escapeHtml(valorTexto)}</span></div>
+                        </div>`;
+                });
+
+                document.getElementById('tituloFichaColaborador').innerText = "Ficha do Envio e Colaborador";
+                document.getElementById('conteudoFichaColaborador').innerHTML = `
+                    <div class="ficha-midia-row">
+                        <img src="${escapeHtml(dados.url_thumb || dados.url_imagem)}" onclick="abrirModal('${escapeHtml(dados.url_imagem)}')" title="Clique para ampliar">
+                        <div class="ficha-resumo-info">
+                            <h4>${escapeHtml(dados.nome || "Sem nome")}</h4>
+                            <p>Setor: <strong style="color:#fff;">${escapeHtml(setorFmt)}</strong></p>
+                            <p>Fila: <strong style="color:#fff;">#${dados.numeroFila || "-"}</strong></p>
+                            <p>Status: <strong style="color:${statusCor};">${statusLabel}</strong></p>
+                        </div>
+                    </div>
+
+                    <div class="ficha-grid-dados">
+                        <div class="ficha-campo">
+                            <label>CPF do Colaborador</label>
+                            <div class="ficha-campo-valor">
+                                <span style="color:#f1c40f;">${escapeHtml(cpfFmt)}</span>
+                                <button type="button" class="btn-copiar-mini" onclick="copiarTextoFicha('${escapeHtml(cpfFmt)}', this)">Copiar</button>
+                            </div>
+                        </div>
+                        <div class="ficha-campo">
+                            <label>Endereço IP</label>
+                            <div class="ficha-campo-valor">
+                                <span>${escapeHtml(ipFmt)}</span>
+                                <button type="button" class="btn-copiar-mini" onclick="copiarTextoFicha('${escapeHtml(ipFmt)}', this)">Copiar</button>
+                            </div>
+                        </div>
+                        <div class="ficha-campo full">
+                            <label>Data e Hora do Envio</label>
+                            <div class="ficha-campo-valor"><span>${escapeHtml(dataHoraFmt)}</span></div>
+                        </div>
+                        ${legenda ? `
+                        <div class="ficha-campo full">
+                            <label>Legenda / Mensagem</label>
+                            <div class="ficha-campo-valor"><span>${escapeHtml(legenda)}</span></div>
+                        </div>` : ''}
+                        ${htmlExtras}
+                    </div>
+
+                    <div class="ficha-secao-titulo">
+                        <span>Quem ele marcou na foto</span>
+                        <span style="color:#1abc9c;">${marcados.length} marcado(s)</span>
+                    </div>
+                    ${htmlMarcados}
+                `;
+
+                document.getElementById('modalFichaColaborador').style.display = 'flex';
+            };
+
+            window.abrirFichaPorColaborador = function(chave) {
+                const p = participantesPorChaveFesta[chave];
+                if (!p) return alert("Ficha do colaborador não encontrada.");
+
+                const cpfFmt = formatarCPF(p.cpf);
+                const setorFmt = p.setor && p.setor.trim() !== "" ? p.setor.trim() : "Não informado";
+                const ipsFmt = Array.from(p.ips).join(", ") || "Não registrado";
+
+                let htmlEnviadas = "";
+                if (p.fotosEnviadas.length === 0) {
+                    htmlEnviadas = `<div style="background:#1a1a2e; border:1px dashed rgba(255,255,255,0.12); padding:9px; border-radius:6px; font-size:11px; color:#7f8c8d;">Não enviou foto própria (participou sendo marcado).</div>`;
+                } else {
+                    htmlEnviadas = `<div style="display:flex; flex-direction:column; gap:8px;">`;
+                    p.fotosEnviadas.forEach(f => {
+                        const nomesMarcados = (f.marcadosLista || []).map(m => m.nome).join(", ");
+                        htmlEnviadas += `
+                            <div style="display:flex; gap:10px; align-items:center; background:#1a1a2e; border:1px solid #0f3460; padding:8px; border-radius:8px;">
+                                <img src="${escapeHtml(f.url_thumb || f.url_imagem)}" onclick="abrirModal('${escapeHtml(f.url_imagem)}')" style="width:46px; height:58px; object-fit:cover; border-radius:5px; cursor:pointer; flex-shrink:0;">
+                                <div style="flex:1; overflow:hidden; font-size:11px;">
+                                    <div style="color:#fff; font-weight:700;">Fila #${f.numeroFila || "-"} • ${escapeHtml(formatarDataHoraFesta(f))}</div>
+                                    <div style="color:#95a5a6; font-size:10px;">IP: ${escapeHtml(f.ip || "-")}</div>
+                                    <div style="color:#1abc9c; font-size:10px; margin-top:2px;">Marcou: ${nomesMarcados ? escapeHtml(nomesMarcados) : "Ninguém"}</div>
+                                </div>
+                            </div>`;
+                    });
+                    htmlEnviadas += `</div>`;
+                }
+
+                let htmlMarcadoEm = "";
+                if (p.fotosOndeFoiMarcado.length === 0) {
+                    htmlMarcadoEm = `<div style="background:#1a1a2e; border:1px dashed rgba(255,255,255,0.12); padding:9px; border-radius:6px; font-size:11px; color:#7f8c8d;">Não foi marcado em fotos de outros colegas.</div>`;
+                } else {
+                    htmlMarcadoEm = `<div style="display:flex; flex-direction:column; gap:8px;">`;
+                    p.fotosOndeFoiMarcado.forEach(f => {
+                        htmlMarcadoEm += `
+                            <div style="display:flex; gap:10px; align-items:center; background:#1a1a2e; border:1px solid #0f3460; padding:8px; border-radius:8px;">
+                                <img src="${escapeHtml(f.url_thumb || f.url_imagem)}" onclick="abrirModal('${escapeHtml(f.url_imagem)}')" style="width:46px; height:58px; object-fit:cover; border-radius:5px; cursor:pointer; flex-shrink:0;">
+                                <div style="flex:1; overflow:hidden; font-size:11px;">
+                                    <div style="color:#fff; font-weight:700;">Enviada por: ${escapeHtml(f.nome || "Colega")}</div>
+                                    <div style="color:#bdc3c7; font-size:10px;">Setor: ${escapeHtml(f.setor || "Não informado")} • Fila #${f.numeroFila || "-"}</div>
+                                </div>
+                            </div>`;
+                    });
+                    htmlMarcadoEm += `</div>`;
+                }
+
+                document.getElementById('tituloFichaColaborador').innerText = "Histórico do Colaborador";
+                document.getElementById('conteudoFichaColaborador').innerHTML = `
+                    <div class="ficha-grid-dados">
+                        <div class="ficha-campo full">
+                            <label>Nome Completo</label>
+                            <div class="ficha-campo-valor"><span>${escapeHtml(p.nome)}</span></div>
+                        </div>
+                        <div class="ficha-campo">
+                            <label>CPF</label>
+                            <div class="ficha-campo-valor">
+                                <span style="color:#f1c40f;">${escapeHtml(cpfFmt)}</span>
+                                <button type="button" class="btn-copiar-mini" onclick="copiarTextoFicha('${escapeHtml(cpfFmt)}', this)">Copiar</button>
+                            </div>
+                        </div>
+                        <div class="ficha-campo">
+                            <label>Setor</label>
+                            <div class="ficha-campo-valor"><span>${escapeHtml(setorFmt)}</span></div>
+                        </div>
+                        <div class="ficha-campo full">
+                            <label>IP(s) Registrado(s)</label>
+                            <div class="ficha-campo-valor"><span>${escapeHtml(ipsFmt)}</span></div>
+                        </div>
+                    </div>
+
+                    <div class="ficha-secao-titulo">
+                        <span>Fotos Enviadas por Ele(a)</span>
+                        <span style="color:#2ecc71;">${p.fotosEnviadas.length}</span>
+                    </div>
+                    ${htmlEnviadas}
+
+                    <div class="ficha-secao-titulo">
+                        <span>Fotos Onde Foi Marcado(a)</span>
+                        <span style="color:#5dade2;">${p.fotosOndeFoiMarcado.length}</span>
+                    </div>
+                    ${htmlMarcadoEm}
+                `;
+
+                document.getElementById('modalFichaColaborador').style.display = 'flex';
+            };
 
             const unsubModeracao = onSnapshot(doc(db, "config_festa", "moderacao"), (docSnap) => {
                 if(docSnap.exists()) chkModeracaoFesta.checked = docSnap.data().ativa !== false;
@@ -691,22 +1476,47 @@
             };
 
             const renderizarCardFesta = (dados, id, statusCard) => {
+                fotosPorIdFesta[id] = { id, ...dados };
                 const urlImagem = dados.url_thumb || dados.url_imagem;
                 const numeroExibicao = dados.numeroFila ? dados.numeroFila : "-";
                 const setor = dados.setor ? dados.setor : "Sem setor";
+                const cpfInfo = dados.cpf ? `CPF: ${formatarCPF(dados.cpf)}` : "CPF: -";
                 const ipInfo = dados.ip ? `IP: ${dados.ip}` : "IP: -";
+                const marcados = extrairMarcadosFesta(dados);
+                const badgeMarcadosHtml = marcados.length > 0
+                    ? `<div class="badge-marcados-card" title="Marcou ${marcados.length} pessoa(s)">+${marcados.length} marc.</div>`
+                    : "";
                 
                 let botoes = '';
                 if(statusCard === 'pendente') {
-                    botoes = `<button class="btn-ver" onclick="abrirModal('${dados.url_imagem}')">Ver</button><button class="btn-aprovar" onclick="atualizarStatusFesta('${id}', 'aprovado')">Aprovar</button><button class="btn-apagar" onclick="excluirFotoFesta('${id}')">Apagar</button>`;
+                    botoes = `
+                        <button class="btn-ver" onclick="abrirModal('${escapeHtml(dados.url_imagem)}')">Ver</button>
+                        <button class="btn-dados" onclick="abrirFichaFotoFesta('${escapeHtml(id)}')">Dados</button>
+                        <button class="btn-aprovar" onclick="atualizarStatusFesta('${escapeHtml(id)}', 'aprovado')">Aprovar</button>
+                        <button class="btn-apagar" onclick="excluirFotoFesta('${escapeHtml(id)}')">Apagar</button>`;
                 } else if(statusCard === 'aprovado') {
-                    botoes = `<button class="btn-ver" onclick="abrirModal('${dados.url_imagem}')">Ver</button><button class="btn-apagar" onclick="excluirFotoFesta('${id}')">Apagar</button>`;
+                    botoes = `
+                        <button class="btn-ver" onclick="abrirModal('${escapeHtml(dados.url_imagem)}')">Ver</button>
+                        <button class="btn-dados" onclick="abrirFichaFotoFesta('${escapeHtml(id)}')">Dados</button>
+                        <button class="btn-apagar" onclick="excluirFotoFesta('${escapeHtml(id)}')">Apagar</button>`;
                 } else if(statusCard === 'excluido') {
-                    botoes = `<button class="btn-restaurar" onclick="atualizarStatusFesta('${id}', 'pendente')">Restaurar</button>`;
+                    botoes = `
+                        <button class="btn-dados" onclick="abrirFichaFotoFesta('${escapeHtml(id)}')">Dados</button>
+                        <button class="btn-restaurar" onclick="atualizarStatusFesta('${escapeHtml(id)}', 'pendente')">Restaurar</button>`;
                 }
 
                 const card = document.createElement('div'); card.className = 'card';
-                card.innerHTML = `<div class="badge-numero">${numeroExibicao}</div><img src="${urlImagem}" loading="lazy"><div class="nome" title="${dados.nome}">${dados.nome}</div><div class="setor" title="${setor}">${setor}</div><div class="ip-usuario" title="${ipInfo}">${ipInfo}</div><div class="btn-group">${botoes}</div>`;
+                card.innerHTML = `
+                    <div>
+                        <div class="badge-numero">${escapeHtml(numeroExibicao)}</div>
+                        ${badgeMarcadosHtml}
+                        <img src="${escapeHtml(urlImagem)}" loading="lazy">
+                        <div class="nome" title="${escapeHtml(dados.nome)}">${escapeHtml(dados.nome)}</div>
+                        <div class="setor" title="${escapeHtml(setor)}">${escapeHtml(setor)}</div>
+                        <div class="cpf-usuario" title="${escapeHtml(cpfInfo)}">${escapeHtml(cpfInfo)}</div>
+                        <div class="ip-usuario" title="${escapeHtml(ipInfo)}">${escapeHtml(ipInfo)}</div>
+                    </div>
+                    <div class="btn-group">${botoes}</div>`;
                 return card;
             };
 
@@ -724,29 +1534,31 @@
 
                 if (snapshot.empty) { listaPendentesFesta.innerHTML = "<p class='vazio'>Nenhuma foto pendente.</p>"; } else {
                     const array = [];
-                    snapshot.forEach(doc => { let d = doc.data(); array.push({ id: doc.id, ...d }); fotosFestaPendentes.push(d); });
+                    snapshot.forEach(docSnap => { let d = { id: docSnap.id, ...docSnap.data() }; array.push(d); fotosFestaPendentes.push(d); });
                     array.sort((a, b) => (a.numeroFila || 0) - (b.numeroFila || 0)); 
                     array.forEach(dados => listaPendentesFesta.appendChild(renderizarCardFesta(dados, dados.id, 'pendente')));
                 }
                 calcularRankingFesta();
+                consolidarParticipantesFesta();
             });
 
             const unsub2 = onSnapshot(query(collection(db, "fotos_festa"), where("status", "==", "aprovado")), (snapshot) => {
                 listaAprovadasFesta.innerHTML = ""; qtdAprovadasFesta = snapshot.size; atualizarContadoresFesta(); fotosFestaAprovadas = [];
                 if (snapshot.empty) { listaAprovadasFesta.innerHTML = "<p class='vazio'>Nenhuma foto na tela.</p>"; } else {
                     const array = [];
-                    snapshot.forEach(doc => { let d = doc.data(); array.push({ id: doc.id, ...d }); fotosFestaAprovadas.push(d); });
+                    snapshot.forEach(docSnap => { let d = { id: docSnap.id, ...docSnap.data() }; array.push(d); fotosFestaAprovadas.push(d); });
                     array.sort((a, b) => (b.numeroFila || 0) - (a.numeroFila || 0)); 
                     array.forEach(dados => listaAprovadasFesta.appendChild(renderizarCardFesta(dados, dados.id, 'aprovado')));
                 }
                 calcularRankingFesta();
+                consolidarParticipantesFesta();
             });
             
             const unsubLixeiraFesta = onSnapshot(query(collection(db, "fotos_festa"), where("status", "==", "excluido")), (snapshot) => {
                 listaLixeiraFesta.innerHTML = "";
                 if (snapshot.empty) { listaLixeiraFesta.innerHTML = "<p class='vazio'>Lixeira vazia.</p>"; } else {
                     const array = [];
-                    snapshot.forEach(doc => array.push({ id: doc.id, ...doc.data() }));
+                    snapshot.forEach(docSnap => array.push({ id: docSnap.id, ...docSnap.data() }));
                     array.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)); 
                     array.forEach(dados => listaLixeiraFesta.appendChild(renderizarCardFesta(dados, dados.id, 'excluido')));
                 }
