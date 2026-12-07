@@ -23,7 +23,6 @@
         #viewportWrapper { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; overflow: hidden; }
         .tv-scale-box { width: 1920px; height: 1080px; position: absolute; top: 50%; left: 50%; transform-origin: center center; background-color: #000; }
 
-        /* Área de controles no canto superior direito (oculta em tela cheia, aparece ao passar o mouse) */
         #controlesTopo {
             position: fixed;
             top: 0;
@@ -33,13 +32,16 @@
             display: flex;
             gap: 10px;
             opacity: 1;
-            transition: opacity 0.3s ease;
+            pointer-events: auto;
+            transition: opacity 0.25s ease;
         }
         #controlesTopo.modo-oculto {
             opacity: 0;
+            pointer-events: none;
         }
         #controlesTopo.modo-oculto:hover {
             opacity: 1;
+            pointer-events: auto;
         }
         .btn-topo {
             background: rgba(15, 25, 45, 0.78);
@@ -56,7 +58,7 @@
             transition: background 0.25s;
         }
         .btn-topo:hover { background: rgba(40, 148, 249, 0.85); }
-        #btnAtualizarPagina { display: none; }
+        #btnAtualizarPagina, #btnInstalarPWA { display: none; }
 
         .marca-dagua { position: absolute; top: 25px; right: 40px; width: 200px; opacity: 0.7; z-index: 9990; pointer-events: none; }
         #relogioTV { position: absolute; bottom: 40px; right: 40px; background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(255, 255, 255, 0.5); box-shadow: 0 4px 15px rgba(0,0,0,0.3); border-radius: 12px; color: #224387; padding: 10px 25px; text-align: center; font-size: 32px; font-weight: 700; letter-spacing: 2px; z-index: 9990; pointer-events: none; }
@@ -157,6 +159,7 @@
     <audio id="radioFCV" src="https://stm17.srvstm.com:6944/stream" preload="none"></audio>
 
     <div id="controlesTopo">
+        <button id="btnInstalarPWA" class="btn-topo">Instalar App</button>
         <button id="btnAtualizarPagina" class="btn-topo" title="Recarregar TV">Atualizar</button>
         <button id="btnFullscreen" class="btn-topo">Tela Cheia</button>
     </div>
@@ -292,17 +295,17 @@
         sincronizarHorarioBrasilia();
         setInterval(sincronizarHorarioBrasilia, 1800000);
 
-        /* ================= CONTROLE DA RÁDIO E TELA CHEIA COM HOVER OCULTO ================= */
         let radioAtiva = false;
         let timerReconexaoRadio = null;
         const radioEl = document.getElementById('radioFCV');
         const controlesTopo = document.getElementById('controlesTopo');
         const btnFullscreen = document.getElementById('btnFullscreen');
         const btnAtualizarPagina = document.getElementById('btnAtualizarPagina');
+        const btnInstalarPWA = document.getElementById('btnInstalarPWA');
 
         function ajustarVolumeRadio() {
             const h = obterAgoraBrasilia().hora;
-            radioEl.volume = (h >= 20 || h < 7) ? 0.3 : 1.0;
+            radioEl.volume = (h >= 19 || h < 7) ? 0.3 : 1.0;
         }
 
         function iniciarRadio(forcarReload = false) {
@@ -332,46 +335,52 @@
         radioEl.addEventListener('error', () => agendarReconexaoRadio(5000));
         radioEl.addEventListener('stalled', () => agendarReconexaoRadio(8000));
 
-        function atualizarEstadoBotoesTelaCheia() {
-            if (document.fullscreenElement) {
+        function aplicarEstadoTelaCheiaUI(emTelaCheia) {
+            btnInstalarPWA.style.display = 'none';
+            btnAtualizarPagina.style.display = 'none';
+            if (emTelaCheia) {
                 btnFullscreen.textContent = 'Sair da Tela Cheia';
-                btnAtualizarPagina.style.display = 'inline-block';
+                btnFullscreen.style.display = 'inline-block';
                 controlesTopo.classList.add('modo-oculto');
             } else {
                 btnFullscreen.textContent = 'Tela Cheia';
-                btnAtualizarPagina.style.display = 'none';
+                btnFullscreen.style.display = 'inline-block';
                 controlesTopo.classList.remove('modo-oculto');
             }
         }
 
-        btnFullscreen.addEventListener('click', () => {
-            iniciarRadio(false);
-            if (!document.fullscreenElement) {
-                if (document.documentElement.requestFullscreen) {
-                    document.documentElement.requestFullscreen().catch(() => {});
-                }
-                btnFullscreen.textContent = 'Sair da Tela Cheia';
-                btnAtualizarPagina.style.display = 'inline-block';
-                controlesTopo.classList.add('modo-oculto');
-            } else {
-                if (document.exitFullscreen) {
-                    document.exitFullscreen().catch(() => {});
-                }
-                btnFullscreen.textContent = 'Tela Cheia';
-                btnAtualizarPagina.style.display = 'none';
-                controlesTopo.classList.remove('modo-oculto');
-            }
-        });
+        function atualizarEstadoBotoesTelaCheia() {
+            aplicarEstadoTelaCheiaUI(Boolean(document.fullscreenElement));
+        }
 
-        btnAtualizarPagina.addEventListener('click', () => {
-            location.reload();
+        function entrarEmTelaCheiaComRadio() {
+            iniciarRadio(false);
+            aplicarEstadoTelaCheiaUI(true);
+            if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            }
+        }
+
+        function sairDaTelaCheia() {
+            aplicarEstadoTelaCheiaUI(false);
+            if (document.fullscreenElement && document.exitFullscreen) {
+                document.exitFullscreen().catch(() => {});
+            }
+        }
+
+        btnFullscreen.addEventListener('click', () => {
+            if (document.fullscreenElement || btnFullscreen.textContent === 'Sair da Tela Cheia') {
+                sairDaTelaCheia();
+            } else {
+                entrarEmTelaCheiaComRadio();
+            }
         });
 
         document.addEventListener('fullscreenchange', atualizarEstadoBotoesTelaCheia);
 
         document.addEventListener('keydown', (e) => {
             if ((e.key === 'Enter' || e.key === ' ') && !radioAtiva) {
-                btnFullscreen.click();
+                entrarEmTelaCheiaComRadio();
             }
         });
 
@@ -384,7 +393,6 @@
             }
         }, 3600000);
 
-        /* ================= ESCALA E COLISÃO DOS CARDS (CORRIGIDA) ================= */
         const scaleBox = document.getElementById('tvScaleBox');
         let currentScaleX = 1;
         let currentScaleY = 1;
