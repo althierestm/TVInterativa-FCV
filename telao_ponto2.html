@@ -1,3 +1,8 @@
+
+
+
+Ícone do app HTML
+Telão2
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -1053,9 +1058,7 @@
                     c.classList.add('escondido');
                     c.style.zIndex = "1";
                     if (c === camadaVideo) {
-                        videoPainel.onloadedmetadata = null;
-                        videoPainel.onloadeddata = null;
-                        videoPainel.onerror = null;
+                        limparListenersVideo();
                         setTimeout(() => {
                             if (!camadaVideo.classList.contains('visivel')) {
                                 videoPainel.pause();
@@ -1091,9 +1094,7 @@
 
             clearTimeout(timerCarregamento);
             clearTimeout(timerExibicao);
-            videoPainel.onloadedmetadata = null;
-            videoPainel.onloadeddata = null;
-            videoPainel.onerror = null;
+            limparListenersVideo();
 
             filtrarComunicadosAtivos();
 
@@ -1156,6 +1157,14 @@
             return (isNaN(t) || t < 5000 || t > 60000) ? 15000 : t;
         }
 
+        function limparListenersVideo() {
+            videoPainel.onloadedmetadata = null;
+            videoPainel.onloadeddata = null;
+            videoPainel.oncanplay = null;
+            videoPainel.onended = null;
+            videoPainel.onerror = null;
+        }
+
         function carregarVideoComFallback(urlOriginal, meuCiclo) {
             const urlLeve = otimizarUrlVideo(urlOriginal);
             let tentouOriginal = (urlLeve === urlOriginal);
@@ -1163,18 +1172,24 @@
             function tentarUrl(urlAlvo) {
                 if (meuCiclo !== cicloId) return;
 
-                videoPainel.onloadedmetadata = null;
-                videoPainel.onloadeddata = null;
-                videoPainel.onerror = null;
+                limparListenersVideo();
+
+                function finalizarSlideVideo() {
+                    clearTimeout(timerExibicao);
+                    limparListenersVideo();
+                    if (meuCiclo === cicloId) decidirProximo();
+                }
 
                 if (camadaVideo.classList.contains('visivel') && videoPainel.src === urlAlvo && videoPainel.readyState >= 2) {
                     let duracao = videoPainel.duration * 1000;
                     if (!duracao || isNaN(duracao) || duracao === Infinity) duracao = 15000;
                     videoPainel.currentTime = 0;
                     videoPainel.muted = true;
+                    videoPainel.onended = finalizarSlideVideo;
+                    videoPainel.onerror = finalizarSlideVideo;
                     videoPainel.play().catch(() => {});
                     animarBarra(duracao);
-                    timerExibicao = setTimeout(decidirProximo, duracao);
+                    timerExibicao = setTimeout(finalizarSlideVideo, duracao + 500);
                     return;
                 }
 
@@ -1186,25 +1201,22 @@
                     clearTimeout(timerCarregamento);
                     videoPainel.onloadedmetadata = null;
                     videoPainel.onloadeddata = null;
+                    videoPainel.oncanplay = null;
 
                     let duracao = videoPainel.duration * 1000;
                     if (!duracao || isNaN(duracao) || duracao === Infinity) duracao = 15000;
 
                     transitarPara(camadaVideo);
                     videoPainel.muted = true;
+                    videoPainel.onended = finalizarSlideVideo;
                     videoPainel.play().catch(() => {});
                     animarBarra(duracao);
-                    timerExibicao = setTimeout(() => {
-                        videoPainel.onerror = null;
-                        decidirProximo();
-                    }, duracao);
+                    timerExibicao = setTimeout(finalizarSlideVideo, duracao + 500);
                 }
 
                 function tratarFalhaVideo() {
                     clearTimeout(timerCarregamento);
-                    videoPainel.onloadedmetadata = null;
-                    videoPainel.onloadeddata = null;
-                    videoPainel.onerror = null;
+                    limparListenersVideo();
                     if (meuCiclo !== cicloId) return;
 
                     if (!tentouOriginal) {
@@ -1216,8 +1228,8 @@
                 }
 
                 timerCarregamento = setTimeout(tratarFalhaVideo, 15000);
+                videoPainel.oncanplay = iniciarExibicaoVideo;
                 videoPainel.onloadeddata = iniciarExibicaoVideo;
-                videoPainel.onloadedmetadata = iniciarExibicaoVideo;
                 videoPainel.onerror = tratarFalhaVideo;
 
                 videoPainel.muted = true;
