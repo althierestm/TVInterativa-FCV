@@ -755,6 +755,7 @@
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
         const IMGBB_API_KEY = "a8b17799405822068a6389791f779472"; 
+        const WORKER_UPLOAD_URL = "https://tvfcv-upload.althierestm.workers.dev";
         
         let inscricoesGlobais = [];
 
@@ -1867,16 +1868,14 @@
                         document.getElementById('inputComunicadoTxt').value = "";
                     } else if(acaoUpload.tipo === 'midia') {
                         if (acaoUpload.file.type.startsWith('video/')) {
-                            const CLOUD_NAME = "gd3fxkx6";
-                            const UPLOAD_PRESET = "soejqtfk";  
                             const formData = new FormData();
-                            formData.append("file", acaoUpload.file); formData.append("upload_preset", UPLOAD_PRESET);
-                            const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`, { method: 'POST', body: formData });
+                            formData.append("file", acaoUpload.file);
+                            const res = await fetch(WORKER_UPLOAD_URL, { method: 'POST', body: formData });
                             const dados = await res.json();
-                            if (!dados.secure_url) throw new Error("Falha no upload do vídeo");
+                            if (!res.ok || !dados.ok || !dados.url) throw new Error(dados.error || "Falha no upload do vídeo");
 
                             await addDoc(collection(db, "comunicados_criancas"), {
-                                tipo: 'video', url_video: dados.secure_url, nome: nome, data_inicio: data_inicio, hora_inicio: hora_inicio, data_fim: data_fim, hora_fim: hora_fim, tempo_exibicao: tempo_exibicao,
+                                tipo: 'video', url_video: dados.url, nome: nome, data_inicio: data_inicio, hora_inicio: hora_inicio, data_fim: data_fim, hora_fim: hora_fim, tempo_exibicao: tempo_exibicao,
                                 ativo: true, ordem: timestamp, timestamp: serverTimestamp(), exibir_corredor: ex_corr, exibir_ponto2: ex_ponto2, exibir_refeitorio: ex_ref
                             });
                         } else {
