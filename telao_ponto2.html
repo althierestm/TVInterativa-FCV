@@ -13,10 +13,39 @@
         #viewportWrapper { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; overflow: hidden; }
         .tv-scale-box { width: 1920px; height: 1080px; position: absolute; top: 50%; left: 50%; transform-origin: center center; background-color: #000; will-change: transform; }
         
-        #btnFullscreen { position: fixed; top: 20px; right: 20px; z-index: 99999; background: rgba(20, 30, 50, 0.85); color: white; border: 1px solid rgba(255,255,255,0.5); padding: 12px 18px; border-radius: 8px; cursor: pointer; font-family: 'Montserrat', sans-serif; font-weight: 600; font-size: 15px; }
-        #btnFullscreen:hover, #btnFullscreen:focus { background: rgba(40, 148, 249, 0.9); outline: none; }
-        #btnInstalarPWA { position: fixed; top: 20px; right: 155px; z-index: 99999; background: rgba(39, 174, 96, 0.85); color: white; border: 1px solid rgba(46, 204, 113, 0.8); padding: 12px 18px; border-radius: 8px; cursor: pointer; font-family: 'Montserrat', sans-serif; font-weight: 600; font-size: 15px; }
-        #btnInstalarPWA:hover, #btnInstalarPWA:focus { background: rgba(46, 204, 113, 1); outline: none; }
+        /* Área de controles no canto superior direito (oculta em tela cheia, aparece ao passar o mouse) */
+        #controlesTopo {
+            position: fixed;
+            top: 0;
+            right: 0;
+            padding: 20px;
+            z-index: 99999;
+            display: flex;
+            gap: 10px;
+            opacity: 1;
+            transition: opacity 0.3s ease;
+        }
+        #controlesTopo.modo-oculto {
+            opacity: 0;
+        }
+        #controlesTopo.modo-oculto:hover {
+            opacity: 1;
+        }
+        .btn-topo {
+            background: rgba(20, 30, 50, 0.85);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.5);
+            padding: 12px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 600;
+            font-size: 15px;
+        }
+        .btn-topo:hover, .btn-topo:focus { background: rgba(40, 148, 249, 0.9); outline: none; }
+        #btnInstalarPWA { background: rgba(39, 174, 96, 0.85); border-color: rgba(46, 204, 113, 0.8); }
+        #btnInstalarPWA:hover { background: rgba(46, 204, 113, 1); }
+        #btnAtualizarPagina { display: none; }
 
         .marca-dagua { position: absolute; top: 25px; right: 40px; width: 200px; opacity: 0.7; z-index: 9990; pointer-events: none; }
         #relogioTV { position: absolute; bottom: 40px; right: 40px; background: rgba(255, 255, 255, 0.88); border: 1px solid rgba(255, 255, 255, 0.6); box-shadow: 0 4px 12px rgba(0,0,0,0.3); border-radius: 12px; color: #224387; padding: 10px 25px; text-align: center; font-size: 32px; font-weight: 700; letter-spacing: 2px; font-variant-numeric: tabular-nums; z-index: 9990; pointer-events: none; }
@@ -113,8 +142,11 @@
 
     <audio id="radioFCV" src="https://stm17.srvstm.com:6944/stream" preload="none"></audio>
 
-    <button id="btnInstalarPWA">Instalar App</button>
-    <button id="btnFullscreen">Tela Cheia</button>
+    <div id="controlesTopo">
+        <button id="btnInstalarPWA" class="btn-topo">Instalar App</button>
+        <button id="btnAtualizarPagina" class="btn-topo" title="Recarregar TV">Atualizar</button>
+        <button id="btnFullscreen" class="btn-topo">Tela Cheia</button>
+    </div>
 
     <div id="viewportWrapper">
         <div class="tv-scale-box" id="tvScaleBox">
@@ -160,7 +192,7 @@
             </div>
 
             <div class="container-master escondido" id="camadaVideo">
-                <video id="videoPainel" class="modo-arte" src="" preload="metadata" playsinline muted></video>
+                <video id="videoPainel" class="modo-arte" src="" preload="auto" playsinline muted></video>
             </div>
 
             <div class="container-master escondido" id="camadaTexto">
@@ -193,6 +225,7 @@
         const PIXEL_VAZIO = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
         const STREAM_RADIO_URL = "https://stm17.srvstm.com:6944/stream";
         let offsetServidorMs = 0;
+        let horarioSincronizado = false;
 
         async function sincronizarHorarioBrasilia() {
             try {
@@ -202,6 +235,7 @@
                     const serverUtc = Date.parse(data.dateTime + '-03:00');
                     if (!isNaN(serverUtc)) {
                         offsetServidorMs = serverUtc - Date.now();
+                        horarioSincronizado = true;
                         atualizarRelogio();
                         return;
                     }
@@ -214,6 +248,7 @@
                     const serverUtc = data.unixtime * 1000;
                     if (!isNaN(serverUtc)) {
                         offsetServidorMs = serverUtc - Date.now();
+                        horarioSincronizado = true;
                         atualizarRelogio();
                     }
                 }
@@ -229,6 +264,7 @@
             const hora = brt.getUTCHours();
             const min = brt.getUTCMinutes();
             return {
+                ano,
                 hora,
                 min,
                 hojeISO: `${ano}-${mes}-${dia}`,
@@ -239,13 +275,16 @@
         sincronizarHorarioBrasilia();
         setInterval(sincronizarHorarioBrasilia, 3600000);
 
+        /* ================= CONTROLE DA RÁDIO E TELA CHEIA COM HOVER OCULTO ================= */
         let eventoInstalacaoPWA = null;
         let radioAtiva = false;
         let timerReconexaoRadio = null;
 
         const radioEl = document.getElementById('radioFCV');
+        const controlesTopo = document.getElementById('controlesTopo');
         const btnInstalarPWA = document.getElementById('btnInstalarPWA');
         const btnFullscreen = document.getElementById('btnFullscreen');
+        const btnAtualizarPagina = document.getElementById('btnAtualizarPagina');
 
         function ajustarVolumeRadio() {
             const h = getAgoraBrasilia().hora;
@@ -264,9 +303,7 @@
 
             const promessaPlay = radioEl.play();
             if (promessaPlay !== undefined) {
-                promessaPlay.catch(() => {
-                    agendarReconexaoRadio(4000);
-                });
+                promessaPlay.catch(() => agendarReconexaoRadio(4000));
             }
         }
 
@@ -288,7 +325,7 @@
         window.addEventListener('beforeinstallprompt', (e) => {
             e.preventDefault();
             eventoInstalacaoPWA = e;
-            btnInstalarPWA.style.display = 'block';
+            btnInstalarPWA.style.display = 'inline-block';
         });
 
         btnInstalarPWA.addEventListener('click', async () => {
@@ -308,28 +345,46 @@
             eventoInstalacaoPWA = null;
         });
 
-        function ativarModoTV() {
-            btnInstalarPWA.style.display = 'none';
-            iniciarRadio(false);
-            if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-                document.documentElement.requestFullscreen().catch(() => {});
+        function atualizarEstadoBotoesTelaCheia() {
+            if (document.fullscreenElement) {
+                btnInstalarPWA.style.display = 'none';
+                btnFullscreen.textContent = 'Sair da Tela Cheia';
+                btnAtualizarPagina.style.display = 'inline-block';
+                controlesTopo.classList.add('modo-oculto');
+            } else {
+                btnFullscreen.textContent = 'Tela Cheia';
+                btnAtualizarPagina.style.display = 'none';
+                controlesTopo.classList.remove('modo-oculto');
             }
-            btnFullscreen.style.display = 'none';
         }
 
-        btnFullscreen.addEventListener('click', ativarModoTV);
+        function alternarModoTV() {
+            iniciarRadio(false);
+            if (!document.fullscreenElement) {
+                btnInstalarPWA.style.display = 'none';
+                if (document.documentElement.requestFullscreen) {
+                    document.documentElement.requestFullscreen().catch(() => {});
+                }
+                btnFullscreen.textContent = 'Sair da Tela Cheia';
+                btnAtualizarPagina.style.display = 'inline-block';
+                controlesTopo.classList.add('modo-oculto');
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen().catch(() => {});
+                }
+                btnFullscreen.textContent = 'Tela Cheia';
+                btnAtualizarPagina.style.display = 'none';
+                controlesTopo.classList.remove('modo-oculto');
+            }
+        }
+
+        btnFullscreen.addEventListener('click', alternarModoTV);
+        btnAtualizarPagina.addEventListener('click', () => location.reload());
+        document.addEventListener('fullscreenchange', atualizarEstadoBotoesTelaCheia);
 
         document.addEventListener('keydown', (e) => {
             if ((e.key === 'Enter' || e.key === ' ') && !radioAtiva) {
-                ativarModoTV();
-            }
-        });
-
-        document.addEventListener('fullscreenchange', () => {
-            if (!document.fullscreenElement) {
-                btnFullscreen.style.display = 'block';
-            } else {
-                btnFullscreen.style.display = 'none';
+                alternarModoTV();
             }
         });
 
@@ -342,6 +397,7 @@
             }
         }, 3600000);
 
+        /* ================= ESCALA E COLISÃO DOS CARDS (CORRIGIDA) ================= */
         const scaleBox = document.getElementById('tvScaleBox');
         let currentScaleX = 1;
         let currentScaleY = 1;
@@ -349,12 +405,20 @@
 
         function atualizarCacheCards() {
             const cards = document.querySelectorAll('.card-dia');
+            if (!cards.length) return;
             cachedCardRects = Array.from(cards).map(c => {
-                const rect = c.getBoundingClientRect();
+                let top = 0;
+                let left = 0;
+                let el = c;
+                while (el && el !== scaleBox) {
+                    top += el.offsetTop;
+                    left += el.offsetLeft;
+                    el = el.offsetParent;
+                }
                 return {
-                    top: (rect.top - (window.innerHeight - 1080 * currentScaleY) / 2) / currentScaleY,
-                    left: (rect.left - (window.innerWidth - 1920 * currentScaleX) / 2) / currentScaleX,
-                    right: (rect.right - (window.innerWidth - 1920 * currentScaleX) / 2) / currentScaleX
+                    top: top,
+                    left: left,
+                    right: left + c.offsetWidth
                 };
             });
         }
@@ -363,7 +427,7 @@
             currentScaleX = window.innerWidth / 1920;
             currentScaleY = window.innerHeight / 1080;
             scaleBox.style.transform = `translate(-50%, -50%) scale(${currentScaleX}, ${currentScaleY})`;
-            setTimeout(atualizarCacheCards, 200);
+            setTimeout(atualizarCacheCards, 150);
         }
         window.addEventListener('resize', ajustarEscala);
         ajustarEscala(); 
@@ -379,6 +443,7 @@
         setInterval(atualizarRelogio, 2000);
         atualizarRelogio();
 
+        /* ================= CLIMA E ANIMAÇÕES LEVES ================= */
         let dadosClimaProntos = false;
         let isRaining = false;
         let isStorm = false;
@@ -449,7 +514,7 @@
                 }
                 document.getElementById('gridClima').innerHTML = gridHtml;
                 dadosClimaProntos = true;
-                setTimeout(atualizarCacheCards, 100);
+                atualizarCacheCards();
             } catch (e) {
                 dadosClimaProntos = false;
             }
@@ -668,7 +733,6 @@
             ctx.lineCap = 'round';
 
             if (isStorm && activeBolt && activeBolt.alpha > 0.03) {
-                // Brilho externo leve sem shadowBlur na CPU
                 ctx.strokeStyle = `rgba(140, 190, 255, ${activeBolt.alpha * 0.45})`;
                 ctx.lineWidth = 10;
                 ctx.beginPath();
@@ -718,10 +782,10 @@
                 d.y += d.v;
 
                 let hit = false;
-                if (d.z > 0.45 && splashes.length < 25) { 
+                if (d.z > 0.35 && splashes.length < 25) { 
                     for (let j = 0; j < cachedCardRects.length; j++) {
                         const rect = cachedCardRects[j];
-                        if (d.x > rect.left && d.x < rect.right && d.y + d.l > rect.top && d.y - d.v <= rect.top) {
+                        if (d.x > rect.left && d.x < rect.right && d.y + d.l >= rect.top && d.y - d.v <= rect.top + 6) {
                             hit = true;
                             splashes.push({ x: d.x, y: rect.top, r: 2, a: 0.6 });
                             break;
@@ -739,6 +803,7 @@
 
         function atualizarMotoresClima() {
             if (camadaClima.classList.contains('visivel')) {
+                atualizarCacheCards();
                 if (isSunny) {
                     sunCanvas.style.display = 'block';
                     if (!sunActive) {
@@ -803,6 +868,7 @@
             atualizarMotoresClima();
         }
 
+        /* ================= GERENCIADOR DE SLIDES E MEMÓRIA ================= */
         let todosComunicados = [];
         let comunicadosAtivos = [];
         let fotosAprovadas = [];
@@ -832,7 +898,7 @@
         function otimizarUrlVideo(url) {
             if (!url) return "";
             if (url.includes("cloudinary.com") && url.includes("/video/upload/") && !url.includes("q_auto")) {
-                return url.replace("/video/upload/", "/video/upload/f_mp4,vc_h264,q_auto:eco,w_1280,br_1800k/");
+                return url.replace("/video/upload/", "/video/upload/f_mp4,q_auto/");
             }
             return url;
         }
@@ -924,20 +990,22 @@
         }
 
         function filtrarComunicadosAtivos() {
-            const { hojeISO, horaAtual } = getAgoraBrasilia();
+            const agora = getAgoraBrasilia();
+            const { hojeISO, horaAtual } = agora;
+            const podeGravarExpiracao = horarioSincronizado || agora.ano >= 2026;
             const novaLista = [];
 
             todosComunicados.forEach(data => {
                 if (data.ativo === false) return;
 
-                if (verificarExpirado(data, hojeISO, horaAtual)) {
+                if (podeGravarExpiracao && verificarExpirado(data, hojeISO, horaAtual)) {
                     data.ativo = false;
                     updateDoc(doc(db, "comunicados_criancas", data.id), { ativo: false }).catch(() => {});
                     return;
                 }
 
                 if (data.exibir_ponto2 !== true) return;
-                if (verificarNaoIniciado(data, hojeISO, horaAtual)) return;
+                if (podeGravarExpiracao && verificarNaoIniciado(data, hojeISO, horaAtual)) return;
 
                 novaLista.push(data);
             });
@@ -986,6 +1054,7 @@
                     c.style.zIndex = "1";
                     if (c === camadaVideo) {
                         videoPainel.onloadedmetadata = null;
+                        videoPainel.onloadeddata = null;
                         videoPainel.onerror = null;
                         setTimeout(() => {
                             if (!camadaVideo.classList.contains('visivel')) {
@@ -1023,6 +1092,7 @@
             clearTimeout(timerCarregamento);
             clearTimeout(timerExibicao);
             videoPainel.onloadedmetadata = null;
+            videoPainel.onloadeddata = null;
             videoPainel.onerror = null;
 
             filtrarComunicadosAtivos();
@@ -1086,54 +1156,85 @@
             return (isNaN(t) || t < 5000 || t > 60000) ? 15000 : t;
         }
 
-        function renderizarComunicado(meuCiclo) {
-            indexCom = (indexCom + 1) >= comunicadosAtivos.length ? 0 : (indexCom + 1);
-            const com = comunicadosAtivos[indexCom];
-            const tempoTextoArte = obterTempoValido(com.tempo_exibicao);
+        function carregarVideoComFallback(urlOriginal, meuCiclo) {
+            const urlLeve = otimizarUrlVideo(urlOriginal);
+            let tentouOriginal = (urlLeve === urlOriginal);
 
-            if (com.tipo === 'video' || com.url_video) {
-                const urlLeve = otimizarUrlVideo(com.url_video);
-                
-                if (camadaVideo.classList.contains('visivel') && videoPainel.src === urlLeve) {
+            function tentarUrl(urlAlvo) {
+                if (meuCiclo !== cicloId) return;
+
+                videoPainel.onloadedmetadata = null;
+                videoPainel.onloadeddata = null;
+                videoPainel.onerror = null;
+
+                if (camadaVideo.classList.contains('visivel') && videoPainel.src === urlAlvo && videoPainel.readyState >= 2) {
                     let duracao = videoPainel.duration * 1000;
                     if (!duracao || isNaN(duracao) || duracao === Infinity) duracao = 15000;
                     videoPainel.currentTime = 0;
+                    videoPainel.muted = true;
                     videoPainel.play().catch(() => {});
                     animarBarra(duracao);
                     timerExibicao = setTimeout(decidirProximo, duracao);
                     return;
                 }
 
-                videoPainel.src = urlLeve;
-                timerCarregamento = setTimeout(() => {
-                    if (meuCiclo !== cicloId) return;
-                    videoPainel.onloadedmetadata = null;
-                    videoPainel.onerror = null;
-                    decidirProximo();
-                }, 10000);
+                let iniciouReproducao = false;
 
-                videoPainel.onloadedmetadata = function() {
-                    if (meuCiclo !== cicloId) return;
+                function iniciarExibicaoVideo() {
+                    if (iniciouReproducao || meuCiclo !== cicloId) return;
+                    iniciouReproducao = true;
                     clearTimeout(timerCarregamento);
                     videoPainel.onloadedmetadata = null;
+                    videoPainel.onloadeddata = null;
+
                     let duracao = videoPainel.duration * 1000;
                     if (!duracao || isNaN(duracao) || duracao === Infinity) duracao = 15000;
+
                     transitarPara(camadaVideo);
+                    videoPainel.muted = true;
                     videoPainel.play().catch(() => {});
                     animarBarra(duracao);
                     timerExibicao = setTimeout(() => {
                         videoPainel.onerror = null;
                         decidirProximo();
                     }, duracao);
-                };
+                }
 
-                videoPainel.onerror = () => {
-                    if (meuCiclo !== cicloId) return;
+                function tratarFalhaVideo() {
                     clearTimeout(timerCarregamento);
                     videoPainel.onloadedmetadata = null;
+                    videoPainel.onloadeddata = null;
                     videoPainel.onerror = null;
-                    timerExibicao = setTimeout(decidirProximo, 1000);
-                };
+                    if (meuCiclo !== cicloId) return;
+
+                    if (!tentouOriginal) {
+                        tentouOriginal = true;
+                        tentarUrl(urlOriginal);
+                    } else {
+                        timerExibicao = setTimeout(decidirProximo, 1000);
+                    }
+                }
+
+                timerCarregamento = setTimeout(tratarFalhaVideo, 15000);
+                videoPainel.onloadeddata = iniciarExibicaoVideo;
+                videoPainel.onloadedmetadata = iniciarExibicaoVideo;
+                videoPainel.onerror = tratarFalhaVideo;
+
+                videoPainel.muted = true;
+                videoPainel.src = urlAlvo;
+                videoPainel.load();
+            }
+
+            tentarUrl(urlLeve);
+        }
+
+        function renderizarComunicado(meuCiclo) {
+            indexCom = (indexCom + 1) >= comunicadosAtivos.length ? 0 : (indexCom + 1);
+            const com = comunicadosAtivos[indexCom];
+            const tempoTextoArte = obterTempoValido(com.tempo_exibicao);
+
+            if (com.tipo === 'video' || com.url_video) {
+                carregarVideoComFallback(com.url_video, meuCiclo);
             } else if (com.tipo === 'imagem' || com.url_imagem) { 
                 toggleImgLayer = toggleImgLayer === 1 ? 2 : 1;
                 const camadaAtual = toggleImgLayer === 1 ? camadaImagem1 : camadaImagem2;
