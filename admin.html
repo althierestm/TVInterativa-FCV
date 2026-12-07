@@ -133,7 +133,6 @@
         .vazio { margin-top: 10px; color: #bdc3c7; font-style: italic; grid-column: 1 / -1; font-size: 13px; }
         body.tema-festa .vazio { color: #7f8c8d; text-align: center; }
 
-        /* Analytics & Participation Section (Festa) */
         .analytics-festa-box { max-width: 800px; margin: 0 auto 25px auto; background: rgba(22, 33, 62, 0.9); border: 1px solid #0f3460; border-radius: 12px; padding: 18px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35); text-align: left; }
         .analytics-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 12px; margin-bottom: 16px; }
         .analytics-header h3 { margin: 0; font-size: 15px; color: #f1c40f; font-weight: 700; }
@@ -166,7 +165,6 @@
         .btn-dados-tabela { background: #16a085; color: white; border: none; padding: 5px 10px; border-radius: 5px; font-size: 10px; font-weight: 700; cursor: pointer; font-family: 'Montserrat', sans-serif; white-space: nowrap; }
         .btn-dados-tabela:hover { background: #138d75; }
 
-        /* Modal Ficha do Colaborador */
         #modalFichaColaborador { display: none; position: fixed; z-index: 10001; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.88); align-items: center; justify-content: center; padding: 15px; box-sizing: border-box; }
         .ficha-box { background: #16213e; border: 1px solid #0f3460; border-radius: 14px; width: 460px; max-width: 100%; max-height: 90vh; overflow-y: auto; padding: 22px; box-shadow: 0 15px 40px rgba(0,0,0,0.85); text-align: left; position: relative; }
         .ficha-topo { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 12px; margin-bottom: 15px; }
@@ -744,7 +742,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
-        import { getFirestore, collection, query, where, onSnapshot, doc, updateDoc, deleteDoc, addDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+        import { getFirestore, collection, query, where, onSnapshot, doc, updateDoc, deleteDoc, addDoc, setDoc, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyB8ZK0jSY-1E9y90TLfznxi9PI8mf_bJuc",
@@ -794,6 +792,46 @@
                 .replace(/[\u0300-\u036f]/g, "")
                 .replace(/[^a-z0-9\s]/g, "")
                 .replace(/\s+/g, " ");
+        }
+
+        function extrairTimestampMs(dados) {
+            const bruto = dados.timestamp || dados.data_envio || dados.criado_em || dados.createdAt || dados.dataHora;
+            if (!bruto) return 0;
+            if (typeof bruto === "object" && typeof bruto.toMillis === "function") return bruto.toMillis();
+            if (typeof bruto === "object" && typeof bruto.seconds === "number") return bruto.seconds * 1000;
+            if (typeof bruto === "number") return bruto < 1e12 ? bruto * 1000 : bruto;
+            if (typeof bruto === "string") {
+                const parsed = Date.parse(bruto);
+                return isNaN(parsed) ? 0 : parsed;
+            }
+            return 0;
+        }
+
+        async function sincronizarContadorServidor(colecaoConfig, fotosListas) {
+            let maiorFila = 0;
+            fotosListas.forEach(lista => {
+                lista.forEach(item => {
+                    const num = Number(item.numeroFila) || 0;
+                    if (num > maiorFila) maiorFila = num;
+                });
+            });
+            if (maiorFila <= 0) return;
+
+            const contadorRef = doc(db, colecaoConfig, "contador_fila");
+            try {
+                await runTransaction(db, async (transaction) => {
+                    const snap = await transaction.get(contadorRef);
+                    const atual = snap.exists() ? (Number(snap.data().ultimo_numero) || 0) : 0;
+                    if (maiorFila > atual) {
+                        transaction.set(contadorRef, {
+                            ultimo_numero: maiorFila,
+                            atualizado_em: Date.now()
+                        }, { merge: true });
+                    }
+                });
+            } catch (e) {
+                console.error(e);
+            }
         }
 
         function formatarDataHoraFesta(dados) {
@@ -889,7 +927,7 @@
 
             let bloqueioAprovacaoFesta = false;
             let qtdPendentesFesta = 0; let qtdAprovadasFesta = 0;
-            let fotosFestaPendentes = []; let fotosFestaAprovadas = [];
+            let fotosFestaPendentes = []; let fotosFestaAprovadas = []; let fotosFestaExcluidas = [];
             let fotosPorIdFesta = {};
             let participantesConsolidadosFesta = [];
             let participantesPorChaveFesta = {};
@@ -902,6 +940,17 @@
                 document.getElementById('lblAprovadasFesta').innerText = qtdAprovadasFesta;
                 document.getElementById('countPendentesFesta').innerText = qtdPendentesFesta;
                 document.getElementById('countAprovadasFesta').innerText = qtdAprovadasFesta;
+            }
+
+            function atualizarVisualBotoesAprovarFesta() {
+                const botoesAprovar = document.querySelectorAll('#listaPendentesFesta .btn-aprovar');
+                botoesAprovar.forEach(btn => {
+                    if (bloqueioAprovacaoFesta) {
+                        btn.disabled = true; btn.style.backgroundColor = '#7f8c8d'; btn.style.cursor = 'not-allowed'; btn.innerText = "Aguarde...";
+                    } else {
+                        btn.disabled = false; btn.style.backgroundColor = ''; btn.style.cursor = 'pointer'; btn.innerText = "Aprovar";
+                    }
+                });
             }
 
             function calcularRankingFesta() {
@@ -1522,15 +1571,6 @@
 
             const unsub1 = onSnapshot(query(collection(db, "fotos_festa"), where("status", "==", "pendente")), (snapshot) => {
                 listaPendentesFesta.innerHTML = ""; qtdPendentesFesta = snapshot.size; atualizarContadoresFesta(); fotosFestaPendentes = [];
-                
-                const botoesAprovar = document.querySelectorAll('#listaPendentesFesta .btn-aprovar');
-                botoesAprovar.forEach(btn => {
-                    if (bloqueioAprovacaoFesta) {
-                        btn.disabled = true; btn.style.backgroundColor = '#7f8c8d'; btn.style.cursor = 'not-allowed'; btn.innerText = "Aguarde...";
-                    } else {
-                        btn.disabled = false; btn.style.backgroundColor = ''; btn.style.cursor = 'pointer'; btn.innerText = "Aprovar";
-                    }
-                });
 
                 if (snapshot.empty) { listaPendentesFesta.innerHTML = "<p class='vazio'>Nenhuma foto pendente.</p>"; } else {
                     const array = [];
@@ -1538,8 +1578,10 @@
                     array.sort((a, b) => (a.numeroFila || 0) - (b.numeroFila || 0)); 
                     array.forEach(dados => listaPendentesFesta.appendChild(renderizarCardFesta(dados, dados.id, 'pendente')));
                 }
+                atualizarVisualBotoesAprovarFesta();
                 calcularRankingFesta();
                 consolidarParticipantesFesta();
+                sincronizarContadorServidor("config_festa", [fotosFestaPendentes, fotosFestaAprovadas, fotosFestaExcluidas]);
             });
 
             const unsub2 = onSnapshot(query(collection(db, "fotos_festa"), where("status", "==", "aprovado")), (snapshot) => {
@@ -1552,23 +1594,33 @@
                 }
                 calcularRankingFesta();
                 consolidarParticipantesFesta();
+                sincronizarContadorServidor("config_festa", [fotosFestaPendentes, fotosFestaAprovadas, fotosFestaExcluidas]);
             });
             
             const unsubLixeiraFesta = onSnapshot(query(collection(db, "fotos_festa"), where("status", "==", "excluido")), (snapshot) => {
                 listaLixeiraFesta.innerHTML = "";
+                fotosFestaExcluidas = [];
                 if (snapshot.empty) { listaLixeiraFesta.innerHTML = "<p class='vazio'>Lixeira vazia.</p>"; } else {
                     const array = [];
-                    snapshot.forEach(docSnap => array.push({ id: docSnap.id, ...docSnap.data() }));
-                    array.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)); 
+                    snapshot.forEach(docSnap => { let d = { id: docSnap.id, ...docSnap.data() }; array.push(d); fotosFestaExcluidas.push(d); });
+                    array.sort((a, b) => extrairTimestampMs(b) - extrairTimestampMs(a)); 
                     array.forEach(dados => listaLixeiraFesta.appendChild(renderizarCardFesta(dados, dados.id, 'excluido')));
                 }
+                sincronizarContadorServidor("config_festa", [fotosFestaPendentes, fotosFestaAprovadas, fotosFestaExcluidas]);
             });
 
             inscricoesGlobais.push(unsub1, unsub2, unsubLixeiraFesta, unsubTextos, unsubTempo, unsubModeracao);
 
             window.atualizarStatusFesta = async (id, status) => { 
                 if (status === 'aprovado' && bloqueioAprovacaoFesta) return; 
-                if (status === 'aprovado') { bloqueioAprovacaoFesta = true; setTimeout(() => bloqueioAprovacaoFesta = false, 10000); }
+                if (status === 'aprovado') {
+                    bloqueioAprovacaoFesta = true;
+                    atualizarVisualBotoesAprovarFesta();
+                    setTimeout(() => {
+                        bloqueioAprovacaoFesta = false;
+                        atualizarVisualBotoesAprovarFesta();
+                    }, 10000);
+                }
                 await updateDoc(doc(db, "fotos_festa", id), { status }); 
             };
             window.excluirFotoFesta = async (id) => { if(confirm("Enviar para a lixeira?")) await updateDoc(doc(db, "fotos_festa", id), { status: "excluido" }); };
@@ -1627,7 +1679,7 @@
 
             let bloqueioAprovacao = false;
             let qtdPendentes = 0; let qtdAprovadas = 0;
-            let fotosGeralPendentes = []; let fotosGeralAprovadas = [];
+            let fotosGeralPendentes = []; let fotosGeralAprovadas = []; let fotosGeralExcluidas = [];
 
             function atualizarContadores() {
                 document.getElementById('lblTotal').innerText = qtdPendentes + qtdAprovadas;
@@ -1649,7 +1701,7 @@
                 const divRanking = document.getElementById('rankingSetores');
                 if (ranking.length === 0) return divRanking.innerHTML = "<span style='color:#7f8c8d; font-size:12px;'>Nenhum dado captado...</span>";
                 let html = "";
-                ranking.forEach(item => { html += `<span class="badge-setor">${item.label} <b>${item.count}</b></span>`; });
+                ranking.forEach(item => { html += `<span class="badge-setor">${escapeHtml(item.label)} <b>${item.count}</b></span>`; });
                 divRanking.innerHTML = html;
             }
 
@@ -1672,15 +1724,15 @@
                 
                 let botoes = '';
                 if(statusCard === 'pendente') {
-                    botoes = `<button class="btn-ver" onclick="abrirModal('${dados.url_imagem}', false)">Ver</button><button class="btn-aprovar" onclick="atualizarStatusNormal('${id}', 'aprovado')">Aprovar</button><button class="btn-apagar" onclick="excluirFotoNormal('${id}')">Apagar</button>`;
+                    botoes = `<button class="btn-ver" onclick="abrirModal('${escapeHtml(dados.url_imagem)}', false)">Ver</button><button class="btn-aprovar" onclick="atualizarStatusNormal('${escapeHtml(id)}', 'aprovado')">Aprovar</button><button class="btn-apagar" onclick="excluirFotoNormal('${escapeHtml(id)}')">Apagar</button>`;
                 } else if(statusCard === 'aprovado') {
-                    botoes = `<button class="btn-ver" onclick="abrirModal('${dados.url_imagem}', false)">Ver</button><button class="btn-apagar" onclick="excluirFotoNormal('${id}')">Apagar</button>`;
+                    botoes = `<button class="btn-ver" onclick="abrirModal('${escapeHtml(dados.url_imagem)}', false)">Ver</button><button class="btn-apagar" onclick="excluirFotoNormal('${escapeHtml(id)}')">Apagar</button>`;
                 } else if(statusCard === 'excluido') {
-                    botoes = `<button class="btn-restaurar" onclick="atualizarStatusNormal('${id}', 'pendente')">Restaurar</button>`;
+                    botoes = `<button class="btn-restaurar" onclick="atualizarStatusNormal('${escapeHtml(id)}', 'pendente')">Restaurar</button>`;
                 }
 
                 const card = document.createElement('div'); card.className = 'card';
-                card.innerHTML = `<div class="badge-numero">${numeroExibicao}</div><img src="${imagemLeve}" loading="lazy"><div class="nome" title="${dados.nome}">${dados.nome}</div><div class="setor" title="${setor}">${setor}</div><div class="ip-usuario" title="${ipInfo}">${ipInfo}</div><div class="btn-group">${botoes}</div>`;
+                card.innerHTML = `<div class="badge-numero">${escapeHtml(numeroExibicao)}</div><img src="${escapeHtml(imagemLeve)}" loading="lazy"><div class="nome" title="${escapeHtml(dados.nome)}">${escapeHtml(dados.nome)}</div><div class="setor" title="${escapeHtml(setor)}">${escapeHtml(setor)}</div><div class="ip-usuario" title="${escapeHtml(ipInfo)}">${escapeHtml(ipInfo)}</div><div class="btn-group">${botoes}</div>`;
                 return card;
             };
 
@@ -1688,37 +1740,49 @@
                 listaPendentes.innerHTML = ""; qtdPendentes = snapshot.size; atualizarContadores(); fotosGeralPendentes = [];
                 if (snapshot.empty) { listaPendentes.innerHTML = "<p class='vazio'>Nenhuma foto pendente.</p>"; } else {
                     let arrayPendentes = [];
-                    snapshot.forEach(doc => { let d = doc.data(); arrayPendentes.push({ id: doc.id, ...d }); fotosGeralPendentes.push(d); });
+                    snapshot.forEach(docSnap => { let d = docSnap.data(); arrayPendentes.push({ id: docSnap.id, ...d }); fotosGeralPendentes.push(d); });
                     arrayPendentes.sort((a, b) => (a.numeroFila || 0) - (b.numeroFila || 0));
                     arrayPendentes.forEach(dados => listaPendentes.appendChild(renderizarCardNormal(dados, dados.id, 'pendente')));
                 }
-                atualizarVisualBotoesAprovar(); calcularRanking(); 
+                atualizarVisualBotoesAprovar();
+                calcularRanking();
+                sincronizarContadorServidor("controle_tv", [fotosGeralPendentes, fotosGeralAprovadas, fotosGeralExcluidas]);
             });
 
             const un7 = onSnapshot(query(collection(db, "fotos_criancas"), where("status", "==", "aprovado")), (snapshot) => {
                 listaAprovadas.innerHTML = ""; qtdAprovadas = snapshot.size; atualizarContadores(); fotosGeralAprovadas = [];
                 if (snapshot.empty) { listaAprovadas.innerHTML = "<p class='vazio'>Galeria vazia.</p>"; } else {
                     let arrayAprovadas = [];
-                    snapshot.forEach(doc => { let d = doc.data(); arrayAprovadas.push({ id: doc.id, ...d }); fotosGeralAprovadas.push(d); });
+                    snapshot.forEach(docSnap => { let d = docSnap.data(); arrayAprovadas.push({ id: docSnap.id, ...d }); fotosGeralAprovadas.push(d); });
                     arrayAprovadas.sort((a, b) => (b.numeroFila || 0) - (a.numeroFila || 0));
                     arrayAprovadas.forEach(dados => listaAprovadas.appendChild(renderizarCardNormal(dados, dados.id, 'aprovado')));
                 }
-                calcularRanking(); 
+                calcularRanking();
+                sincronizarContadorServidor("controle_tv", [fotosGeralPendentes, fotosGeralAprovadas, fotosGeralExcluidas]);
             });
             
             const unsubLixeiraNormal = onSnapshot(query(collection(db, "fotos_criancas"), where("status", "==", "excluido")), (snapshot) => {
                 listaLixeiraNormal.innerHTML = "";
+                fotosGeralExcluidas = [];
                 if (snapshot.empty) { listaLixeiraNormal.innerHTML = "<p class='vazio'>Lixeira vazia.</p>"; } else {
                     const array = [];
-                    snapshot.forEach(doc => array.push({ id: doc.id, ...doc.data() }));
-                    array.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)); 
+                    snapshot.forEach(docSnap => { let d = docSnap.data(); array.push({ id: docSnap.id, ...d }); fotosGeralExcluidas.push(d); });
+                    array.sort((a, b) => extrairTimestampMs(b) - extrairTimestampMs(a)); 
                     array.forEach(dados => listaLixeiraNormal.appendChild(renderizarCardNormal(dados, dados.id, 'excluido')));
                 }
+                sincronizarContadorServidor("controle_tv", [fotosGeralPendentes, fotosGeralAprovadas, fotosGeralExcluidas]);
             });
 
             window.atualizarStatusNormal = async (id, status) => { 
                 if (status === 'aprovado' && bloqueioAprovacao) return; 
-                if (status === 'aprovado') { bloqueioAprovacao = true; setTimeout(() => bloqueioAprovacao = false, 10000); }
+                if (status === 'aprovado') {
+                    bloqueioAprovacao = true;
+                    atualizarVisualBotoesAprovar();
+                    setTimeout(() => {
+                        bloqueioAprovacao = false;
+                        atualizarVisualBotoesAprovar();
+                    }, 10000);
+                }
                 await updateDoc(doc(db, "fotos_criancas", id), { status }); 
             };
             
@@ -1727,6 +1791,7 @@
             let arteSelecionada = null;
             let acaoUpload = null; 
             let comunicados_memoria = [];
+            let sortableComunicados = null;
 
             document.getElementById('btnSelectComImg').onclick = () => { document.getElementById('inputComunicadoImg').click(); };
             document.getElementById('inputComunicadoImg').onchange = (e) => {
@@ -1863,12 +1928,17 @@
                     }
                 });
 
+                if (sortableComunicados) {
+                    sortableComunicados.destroy();
+                    sortableComunicados = null;
+                }
+
                 if(comunicados_memoria.length === 0) return listaComunicados.innerHTML = "<p class='vazio' style='text-align:center;'>Nenhum comunicado ativo.</p>";
                 
                 comunicados_memoria.forEach(dados => {
                     const div = document.createElement('div'); div.className = 'item-comunicado'; div.setAttribute('data-id', dados.id);
                     let midiaHtml = "";
-                    if(dados.tipo === 'video' || dados.url_video) { midiaHtml = `<div class="item-com-img" onclick="abrirModal('${dados.url_video}', true)" style="display:flex; justify-content:center; align-items:center;"><svg width="15" height="15" stroke="#fff" viewBox="0 0 24 24" fill="none"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg></div>`; } else if(dados.tipo === 'imagem' || dados.url_imagem) { midiaHtml = `<img src="${dados.url_thumb || dados.url_imagem}" class="item-com-img" onclick="abrirModal('${dados.url_imagem}', false)">`; } else { midiaHtml = `<div class="item-com-img" style="background:#3498db; display:flex; justify-content:center; align-items:center;"><svg width="15" height="15" stroke="#fff" viewBox="0 0 24 24" fill="none"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></div>`; }
+                    if(dados.tipo === 'video' || dados.url_video) { midiaHtml = `<div class="item-com-img" onclick="abrirModal('${escapeHtml(dados.url_video)}', true)" style="display:flex; justify-content:center; align-items:center;"><svg width="15" height="15" stroke="#fff" viewBox="0 0 24 24" fill="none"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg></div>`; } else if(dados.tipo === 'imagem' || dados.url_imagem) { midiaHtml = `<img src="${escapeHtml(dados.url_thumb || dados.url_imagem)}" class="item-com-img" onclick="abrirModal('${escapeHtml(dados.url_imagem)}', false)">`; } else { midiaHtml = `<div class="item-com-img" style="background:#3498db; display:flex; justify-content:center; align-items:center;"><svg width="15" height="15" stroke="#fff" viewBox="0 0 24 24" fill="none"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></div>`; }
                     
                     const fmtDataHora = (d, h) => {
                         let s = d ? d.split('-').reverse().join('/') : '';
@@ -1886,11 +1956,11 @@
                     if(dados.exibir_ponto2 === true) badgesLocais += '<span style="background:#e67e22; color:white; padding:2px 6px; border-radius:4px; font-size:9px; margin-right:4px;">Ponto 2</span>';
                     if(dados.exibir_refeitorio === true) badgesLocais += '<span style="background:#8e44ad; color:white; padding:2px 6px; border-radius:4px; font-size:9px; margin-right:4px;">Refeitório</span>';
                     const ativoChecked = dados.ativo !== false ? 'checked' : ''; 
-                    div.innerHTML = `<div style="display:flex; align-items:center; flex:1; gap:10px; overflow:hidden;"><span class="drag-handle" title="Arrastar para reordenar">☰</span>${midiaHtml}<div class="info-com"><strong>${dados.nome || 'Comunicado Antigo'}</strong><div style="margin-top:2px;">${badgesLocais}<span>${periodo}</span></div></div></div><div class="acoes-com"><label class="ios-switch ios-switch-sm" title="Ligar/Desligar na TV"><input type="checkbox" onchange="alterarAtivoComNormal('${dados.id}', this.checked)" ${ativoChecked}><span class="slider"></span></label><button class="btn-editar-com" onclick="prepararEdicaoNormal('${dados.id}')">Editar</button><button class="btn-remover-com" onclick="excluirComunicadoNormal('${dados.id}')">Excluir</button></div>`;
+                    div.innerHTML = `<div style="display:flex; align-items:center; flex:1; gap:10px; overflow:hidden;"><span class="drag-handle" title="Arrastar para reordenar">☰</span>${midiaHtml}<div class="info-com"><strong>${escapeHtml(dados.nome || 'Comunicado Antigo')}</strong><div style="margin-top:2px;">${badgesLocais}<span>${escapeHtml(periodo)}</span></div></div></div><div class="acoes-com"><label class="ios-switch ios-switch-sm" title="Ligar/Desligar na TV"><input type="checkbox" onchange="alterarAtivoComNormal('${escapeHtml(dados.id)}', this.checked)" ${ativoChecked}><span class="slider"></span></label><button class="btn-editar-com" onclick="prepararEdicaoNormal('${escapeHtml(dados.id)}')">Editar</button><button class="btn-remover-com" onclick="excluirComunicadoNormal('${escapeHtml(dados.id)}')">Excluir</button></div>`;
                     listaComunicados.appendChild(div);
                 });
 
-                new Sortable(listaComunicados, {
+                sortableComunicados = new Sortable(listaComunicados, {
                     animation: 150, handle: '.drag-handle',
                     onEnd: async function () {
                         const items = document.querySelectorAll('.item-comunicado'); const promessas = [];
