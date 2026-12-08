@@ -83,6 +83,10 @@
         .btn-upload { background: #3498db; color: white; padding: 10px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; font-family: 'Montserrat', sans-serif; transition: 0.2s; }
         .btn-upload:hover { background: #2980b9; }
 
+        .csv-opcoes-row { display: flex; gap: 12px; flex-wrap: wrap; margin: 10px 0 14px 0; }
+        .csv-radio-label { display: flex; align-items: center; gap: 6px; background: #1a1a2e; border: 1px solid #0f3460; padding: 8px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #ecf0f1; cursor: pointer; }
+        .csv-radio-label input { width: auto; margin: 0; }
+
         .text-left { text-align: left; }
         .text-left h3 { margin: 0; font-size: 14px; color: #fff; font-weight: 600; border: none; }
         .text-left p { margin: 4px 0 0 0; font-size: 10px; color: #bdc3c7; }
@@ -442,12 +446,39 @@
                     </select>
                 </div>
                 <div class="controle-moderacao-box">
+                    <span>Máscara sem QR</span>
+                    <label class="ios-switch ios-switch-sm">
+                        <input type="checkbox" id="chkMascaraSemQr">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div class="controle-moderacao-box">
                     <span>Moderação</span>
                     <label class="ios-switch ios-switch-sm">
                         <input type="checkbox" id="chkModeracaoFesta" checked>
                         <span class="slider"></span>
                     </label>
                 </div>
+            </div>
+
+            <div class="glass-panel" style="max-width: 800px; margin: 0 auto 25px auto;">
+                <h3>Lista de Convidados / Colaboradores (CSV)</h3>
+                <div class="upload-row" style="margin-bottom: 8px;">
+                    <label>Selecione o arquivo CSV (Nome, Matrícula, CPF, Setor, Acompanhante):</label>
+                    <input type="file" id="inputCsvConvidadosFesta" accept=".csv,text/csv" style="background:#1a1a2e; border:1px solid #0f3460; color:white; padding:10px; border-radius:6px; width:100%; font-family:'Montserrat', sans-serif; box-sizing:border-box;">
+                </div>
+                <div class="csv-opcoes-row">
+                    <label class="csv-radio-label">
+                        <input type="radio" name="modoCsvFesta" value="substituir" checked>
+                        Substituir lista atual
+                    </label>
+                    <label class="csv-radio-label">
+                        <input type="radio" name="modoCsvFesta" value="incluir">
+                        Incluir na lista atual
+                    </label>
+                </div>
+                <button class="btn-upload" style="background:#16a085; width:100%;" id="btnImportarCsvFesta">Processar e Salvar CSV</button>
+                <p id="lblStatusCsvFesta" style="font-size: 11px; color: #2ecc71; margin: 10px 0 0 0; display: none;"></p>
             </div>
 
             <div class="painel-estatisticas" style="max-width: 800px;">
@@ -539,12 +570,13 @@
                 </div>
 
                 <div class="filtros-participantes">
-                    <input type="text" id="buscaParticipanteFesta" placeholder="Buscar por nome, matrícula, setor ou IP...">
+                    <input type="text" id="buscaParticipanteFesta" placeholder="Buscar por nome, matrícula, CPF, setor, acompanhante ou IP...">
                     <select id="filtroTipoParticipanteFesta">
                         <option value="todos">Todos os Participantes</option>
                         <option value="enviou">Enviaram Foto</option>
                         <option value="apenas_marcado">Apenas Marcados</option>
                         <option value="marcou">Marcaram Colegas</option>
+                        <option value="lista_csv">Da Lista CSV</option>
                     </select>
                     <select id="filtroSetorParticipanteFesta">
                         <option value="todos">Todos os Setores</option>
@@ -556,9 +588,9 @@
                         <thead>
                             <tr>
                                 <th>Participante</th>
-                                <th>Matrícula / Tipo</th>
+                                <th>Matrícula / CPF</th>
                                 <th>Setor</th>
-                                <th>IP(s)</th>
+                                <th>Acompanhante</th>
                                 <th>Enviadas</th>
                                 <th>Marcado</th>
                                 <th>Ficha</th>
@@ -742,7 +774,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
-        import { getFirestore, collection, query, where, onSnapshot, doc, updateDoc, deleteDoc, addDoc, setDoc, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+        import { getFirestore, collection, query, where, onSnapshot, doc, updateDoc, deleteDoc, addDoc, setDoc, serverTimestamp, runTransaction, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyB8ZK0jSY-1E9y90TLfznxi9PI8mf_bJuc",
@@ -756,6 +788,7 @@
         const db = getFirestore(app);
         const IMGBB_API_KEY = "a8b17799405822068a6389791f779472"; 
         const WORKER_UPLOAD_URL = "https://tvfcv-upload.althierestm.workers.dev";
+        const URL_MASCARA_SEM_QR = "https://raw.githubusercontent.com/althierestm/TVInterativa-FCV/main/IMG%20Tardezinha/Mascara%20Tardezinha%20sem%20qr%20code.png";
         
         let inscricoesGlobais = [];
 
@@ -776,9 +809,11 @@
 
         function formatarIdentificacao(dados) {
             const mat = dados.matricula ? String(dados.matricula).trim() : "";
-            const tipo = dados.tipo_participante === "acompanhante" ? "Acompanhante" : "Colaborador";
-            if (mat) return `Mat. ${mat} (${tipo})`;
-            return tipo;
+            const cpf = dados.cpf ? String(dados.cpf).trim() : "";
+            if (mat && cpf) return `Mat. ${mat} • CPF ${cpf}`;
+            if (mat) return `Mat. ${mat}`;
+            if (cpf) return `CPF ${cpf}`;
+            return dados.tipo_participante === "acompanhante" ? "Acompanhante" : "Colaborador";
         }
 
         function normalizarChaveTexto(txt) {
@@ -802,6 +837,87 @@
                 return isNaN(parsed) ? 0 : parsed;
             }
             return 0;
+        }
+
+        function parsearCsvLinha(linha, separador) {
+            const campos = [];
+            let atual = "";
+            let entreAspas = false;
+            for (let i = 0; i < linha.length; i++) {
+                const ch = linha[i];
+                if (ch === '"') {
+                    if (entreAspas && linha[i + 1] === '"') {
+                        atual += '"';
+                        i++;
+                    } else {
+                        entreAspas = !entreAspas;
+                    }
+                } else if (ch === separador && !entreAspas) {
+                    campos.push(atual.trim());
+                    atual = "";
+                } else {
+                    atual += ch;
+                }
+            }
+            campos.push(atual.trim());
+            return campos;
+        }
+
+        function parsearCsvConvidados(textoCsv) {
+            const limpo = String(textoCsv || "").replace(/^\uFEFF/, "").trim();
+            if (!limpo) return [];
+            const linhas = limpo.split(/\r?\n/).filter(l => l.trim() !== "");
+            if (linhas.length === 0) return [];
+
+            const primeiraLinha = linhas[0];
+            const sep = (primeiraLinha.split(";").length - 1) >= (primeiraLinha.split(",").length - 1) ? ";" : ",";
+            const colunas = parsearCsvLinha(primeiraLinha, sep);
+            const colNorm = colunas.map(c => normalizarChaveTexto(c));
+
+            const acharIndice = (nomesPossiveis, fallbackIdx) => {
+                for (const alvo of nomesPossiveis) {
+                    const idx = colNorm.findIndex(k => k === alvo || k.includes(alvo));
+                    if (idx !== -1) return idx;
+                }
+                return fallbackIdx;
+            };
+
+            const temCabecalho = colNorm.some(k =>
+                k.includes("nome") || k.includes("colaborador") || k.includes("convidado") ||
+                k.includes("matricula") || k.includes("cpf") || k.includes("setor") || k.includes("acompanhante")
+            );
+
+            const idxNome = acharIndice(["nome", "colaborador", "convidado", "funcionario", "participante"], 0);
+            const idxMatricula = acharIndice(["matricula", "mat", "registro", "id"], 1);
+            const idxCpf = acharIndice(["cpf", "documento"], 2);
+            const idxSetor = acharIndice(["setor", "departamento", "area", "unidade"], 3);
+            const idxAcompanhante = acharIndice(["acompanhante", "conjuge", "convidado_extra", "parceiro", "acompanhante_nome"], 4);
+
+            const inicioDados = temCabecalho ? 1 : 0;
+            const registros = [];
+
+            for (let i = inicioDados; i < linhas.length; i++) {
+                const cols = parsearCsvLinha(linhas[i], sep);
+                const nome = (cols[idxNome] || "").trim();
+                const matricula = (cols[idxMatricula] || "").trim();
+                const cpf = (cols[idxCpf] || "").trim();
+                const setor = (cols[idxSetor] || "").trim();
+                const acompanhante = (cols[idxAcompanhante] || "").trim();
+
+                if (!nome && !matricula && !cpf) continue;
+
+                registros.push({
+                    nome: nome || "Convidado sem nome",
+                    matricula,
+                    cpf,
+                    setor,
+                    acompanhante,
+                    chave_busca: normalizarChaveTexto(`${nome} ${matricula} ${cpf} ${setor} ${acompanhante}`),
+                    atualizado_em: serverTimestamp()
+                });
+            }
+
+            return registros;
         }
 
         async function sincronizarContadorServidor(colecaoAlvo, fotosListas) {
@@ -859,7 +975,7 @@
                 dados.quem_na_foto.split(",").forEach(parte => {
                     const nomeLimpo = parte.trim();
                     if (nomeLimpo) {
-                        resultado.push({ nome: nomeLimpo, setor: "", matricula: "", tipo: "" });
+                        resultado.push({ nome: nomeLimpo, setor: "", matricula: "", cpf: "", acompanhante: "", tipo: "" });
                     }
                 });
             }
@@ -879,7 +995,7 @@
                 if (Array.isArray(bruto)) {
                     bruto.forEach(entry => {
                         if (typeof entry === "string" && entry.trim()) {
-                            resultado.push({ nome: entry.trim(), setor: "", matricula: "", tipo: "" });
+                            resultado.push({ nome: entry.trim(), setor: "", matricula: "", cpf: "", acompanhante: "", tipo: "" });
                         } else if (entry && typeof entry === "object") {
                             const nome = entry.nome || entry.name || entry.colaborador || entry.titulo || "";
                             if (String(nome).trim()) {
@@ -887,6 +1003,8 @@
                                     nome: String(nome).trim(),
                                     setor: String(entry.setor || "").trim(),
                                     matricula: String(entry.matricula || "").trim(),
+                                    cpf: String(entry.cpf || "").trim(),
+                                    acompanhante: String(entry.acompanhante || "").trim(),
                                     tipo: String(entry.tipo_participante || entry.tipo || "").trim()
                                 });
                             }
@@ -915,10 +1033,12 @@
             const selectTempoFesta = document.getElementById('selectTempoFesta');
             const selectTempoMosaico = document.getElementById('selectTempoMosaico');
             const chkModeracaoFesta = document.getElementById('chkModeracaoFesta');
+            const chkMascaraSemQr = document.getElementById('chkMascaraSemQr');
 
             let bloqueioAprovacaoFesta = false;
             let qtdPendentesFesta = 0; let qtdAprovadasFesta = 0;
             let fotosFestaPendentes = []; let fotosFestaAprovadas = []; let fotosFestaExcluidas = [];
+            let listaCsvFesta = [];
             let fotosPorIdFesta = {};
             let participantesConsolidadosFesta = [];
             let participantesPorChaveFesta = {};
@@ -965,37 +1085,88 @@
             function consolidarParticipantesFesta() {
                 const todasAsFotos = [...fotosFestaPendentes, ...fotosFestaAprovadas];
                 const mapa = {};
+                const indiceCsvPorNome = {};
+                const indiceCsvPorMatricula = {};
+                const indiceCsvPorCpf = {};
 
-                const obterOuCriarPessoa = (nome, matricula, setor, tipo) => {
+                listaCsvFesta.forEach(item => {
+                    const nKey = normalizarChaveTexto(item.nome);
+                    const mKey = normalizarChaveTexto(item.matricula);
+                    const cKey = normalizarChaveTexto(item.cpf);
+                    if (nKey) indiceCsvPorNome[nKey] = item;
+                    if (mKey) indiceCsvPorMatricula[mKey] = item;
+                    if (cKey) indiceCsvPorCpf[cKey] = item;
+                });
+
+                const enriquecerComCsv = (pessoa) => {
+                    const refCsv =
+                        indiceCsvPorMatricula[normalizarChaveTexto(pessoa.matricula)] ||
+                        indiceCsvPorCpf[normalizarChaveTexto(pessoa.cpf)] ||
+                        indiceCsvPorNome[normalizarChaveTexto(pessoa.nome)];
+                    if (refCsv) {
+                        pessoa.daListaCsv = true;
+                        if (refCsv.nome && (!pessoa.nome || pessoa.nome === "Participante sem nome" || pessoa.nome === "Convidado sem nome")) {
+                            pessoa.nome = refCsv.nome;
+                        }
+                        if (!pessoa.matricula && refCsv.matricula) pessoa.matricula = refCsv.matricula;
+                        if (!pessoa.cpf && refCsv.cpf) pessoa.cpf = refCsv.cpf;
+                        if (!pessoa.setor && refCsv.setor) pessoa.setor = refCsv.setor;
+                        if (!pessoa.acompanhante && refCsv.acompanhante) pessoa.acompanhante = refCsv.acompanhante;
+                    }
+                };
+
+                const obterOuCriarPessoa = (nome, matricula, cpf, setor, acompanhante, tipo, daCsv = false) => {
                     const matLimpa = String(matricula || "").trim();
+                    const cpfLimpo = String(cpf || "").trim();
                     const nomeNorm = normalizarChaveTexto(nome);
-                    const chave = `nome_${nomeNorm || "sem_nome"}`;
+                    const chave = `nome_${nomeNorm || normalizarChaveTexto(matLimpa) || normalizarChaveTexto(cpfLimpo) || "sem_nome"}`;
 
                     if (!mapa[chave]) {
                         mapa[chave] = {
                             chave: chave,
                             nome: String(nome || "Participante sem nome").trim(),
                             matricula: matLimpa,
+                            cpf: cpfLimpo,
                             tipo: tipo || "",
                             setor: String(setor || "").trim(),
+                            acompanhante: String(acompanhante || "").trim(),
+                            daListaCsv: daCsv,
                             ips: new Set(),
                             fotosEnviadas: [],
                             fotosOndeFoiMarcado: []
                         };
                     } else {
                         if (!mapa[chave].matricula && matLimpa) mapa[chave].matricula = matLimpa;
+                        if (!mapa[chave].cpf && cpfLimpo) mapa[chave].cpf = cpfLimpo;
                         if (!mapa[chave].tipo && tipo) mapa[chave].tipo = tipo;
                         if (!mapa[chave].setor && setor) mapa[chave].setor = String(setor).trim();
-                        if (mapa[chave].nome === "Participante sem nome" && nome) mapa[chave].nome = String(nome).trim();
+                        if (!mapa[chave].acompanhante && acompanhante) mapa[chave].acompanhante = String(acompanhante).trim();
+                        if (daCsv) mapa[chave].daListaCsv = true;
+                        if ((mapa[chave].nome === "Participante sem nome" || mapa[chave].nome === "Convidado sem nome") && nome) {
+                            mapa[chave].nome = String(nome).trim();
+                        }
                     }
+                    enriquecerComCsv(mapa[chave]);
                     return mapa[chave];
                 };
+
+                listaCsvFesta.forEach(item => {
+                    obterOuCriarPessoa(item.nome, item.matricula, item.cpf, item.setor, item.acompanhante, "colaborador", true);
+                });
 
                 let totalMarcacoes = 0;
 
                 todasAsFotos.forEach(foto => {
                     const marcados = extrairMarcadosFesta(foto);
-                    const remetente = obterOuCriarPessoa(foto.nome, foto.matricula, foto.setor, foto.tipo_participante);
+                    const remetente = obterOuCriarPessoa(
+                        foto.nome,
+                        foto.matricula,
+                        foto.cpf,
+                        foto.setor,
+                        foto.acompanhante || foto.nome_acompanhante,
+                        foto.tipo_participante,
+                        false
+                    );
                     if (foto.ip) remetente.ips.add(String(foto.ip).trim());
                     remetente.fotosEnviadas.push({
                         ...foto,
@@ -1004,13 +1175,15 @@
 
                     marcados.forEach(m => {
                         totalMarcacoes++;
-                        const pessoaMarcada = obterOuCriarPessoa(m.nome, m.matricula, m.setor, m.tipo);
+                        const pessoaMarcada = obterOuCriarPessoa(m.nome, m.matricula, m.cpf, m.setor, m.acompanhante, m.tipo, false);
                         pessoaMarcada.fotosOndeFoiMarcado.push({
                             ...foto,
                             marcadosLista: marcados
                         });
                     });
                 });
+
+                Object.values(mapa).forEach(enriquecerComCsv);
 
                 participantesPorChaveFesta = mapa;
                 participantesConsolidadosFesta = Object.values(mapa).sort((a, b) => {
@@ -1173,13 +1346,14 @@
                     if (filtroTipo === 'enviou' && enviadas === 0) return false;
                     if (filtroTipo === 'apenas_marcado' && (enviadas > 0 || marcada === 0)) return false;
                     if (filtroTipo === 'marcou' && !marcouAlguem) return false;
+                    if (filtroTipo === 'lista_csv' && !p.daListaCsv) return false;
 
                     const setorLabel = p.setor && p.setor.trim() !== "" ? p.setor.trim() : "Não Informado";
                     if (filtroSetor !== 'todos' && normalizarChaveTexto(setorLabel) !== filtroSetor) return false;
 
                     if (termo) {
                         const ipsStr = Array.from(p.ips).join(" ");
-                        const alvo = normalizarChaveTexto(`${p.nome} ${p.matricula} ${p.tipo} ${setorLabel} ${ipsStr}`);
+                        const alvo = normalizarChaveTexto(`${p.nome} ${p.matricula} ${p.cpf} ${p.tipo} ${setorLabel} ${p.acompanhante} ${ipsStr}`);
                         if (!alvo.includes(termo)) return false;
                     }
                     return true;
@@ -1194,15 +1368,14 @@
                 filtrados.forEach(p => {
                     const idFmt = formatarIdentificacao(p);
                     const setorFmt = p.setor && p.setor.trim() !== "" ? p.setor.trim() : "Não informado";
-                    const ipsArr = Array.from(p.ips);
-                    const ipsFmt = ipsArr.length > 0 ? ipsArr.join(", ") : "-";
+                    const acompFmt = p.acompanhante && p.acompanhante.trim() !== "" ? p.acompanhante.trim() : "-";
 
                     html += `
                         <tr>
                             <td><strong>${escapeHtml(p.nome)}</strong></td>
                             <td style="white-space:nowrap; color:#f1c40f;">${escapeHtml(idFmt)}</td>
                             <td>${escapeHtml(setorFmt)}</td>
-                            <td style="font-size:10px; color:#95a5a6;">${escapeHtml(ipsFmt)}</td>
+                            <td style="color:#1abc9c;">${escapeHtml(acompFmt)}</td>
                             <td><span class="pill-participacao pill-enviou">${p.fotosEnviadas.length}</span></td>
                             <td><span class="pill-participacao pill-marcado">${p.fotosOndeFoiMarcado.length}</span></td>
                             <td><button type="button" class="btn-dados-tabela" onclick="abrirFichaPorColaborador('${escapeHtml(p.chave)}')">Dados</button></td>
@@ -1223,12 +1396,66 @@
             document.getElementById('filtroTipoParticipanteFesta').onchange = renderizarTabelaParticipantesFesta;
             document.getElementById('filtroSetorParticipanteFesta').onchange = renderizarTabelaParticipantesFesta;
 
+            document.getElementById('btnImportarCsvFesta').onclick = async () => {
+                const inputFile = document.getElementById('inputCsvConvidadosFesta');
+                const btn = document.getElementById('btnImportarCsvFesta');
+                const lbl = document.getElementById('lblStatusCsvFesta');
+                const modo = document.querySelector('input[name="modoCsvFesta"]:checked').value;
+
+                if (!inputFile.files || !inputFile.files[0]) {
+                    return alert("Selecione um arquivo CSV primeiro.");
+                }
+
+                btn.disabled = true;
+                btn.innerText = "Processando...";
+                lbl.style.display = "none";
+
+                try {
+                    const texto = await inputFile.files[0].text();
+                    const registros = parsearCsvConvidados(texto);
+                    if (registros.length === 0) {
+                        throw new Error("Nenhum registro válido encontrado no CSV.");
+                    }
+
+                    const colRef = collection(db, "convidados_festa");
+
+                    if (modo === "substituir") {
+                        const snapAntigos = await getDocs(colRef);
+                        const docsAntigos = snapAntigos.docs;
+                        for (let i = 0; i < docsAntigos.length; i += 400) {
+                            const batch = writeBatch(db);
+                            docsAntigos.slice(i, i + 400).forEach(d => batch.delete(d.ref));
+                            await batch.commit();
+                        }
+                    }
+
+                    for (let i = 0; i < registros.length; i += 400) {
+                        const batch = writeBatch(db);
+                        registros.slice(i, i + 400).forEach(item => {
+                            const novoDoc = doc(colRef);
+                            batch.set(novoDoc, item);
+                        });
+                        await batch.commit();
+                    }
+
+                    inputFile.value = "";
+                    lbl.innerText = `${registros.length} registro(s) salvos (${modo === "substituir" ? "lista substituída" : "incluídos na lista"}).`;
+                    lbl.style.display = "block";
+                    setTimeout(() => { lbl.style.display = "none"; }, 5000);
+                } catch (e) {
+                    alert("Erro ao importar CSV: " + e.message);
+                } finally {
+                    btn.disabled = false;
+                    btn.innerText = "Processar e Salvar CSV";
+                }
+            };
+
             document.getElementById('btnExportarCsvFesta').onclick = () => {
                 if (participantesConsolidadosFesta.length === 0) {
                     return alert("Nenhum participante registrado para exportar.");
                 }
                 const linhas = [
-                    ["Nome", "Matricula", "Tipo", "Setor", "IPs", "Fotos Enviadas", "Vezes Marcado", "Total Participacoes", "Pessoas que Marcou"].join(";")
+                    ["Nome", "Matricula", "CPF", "Setor", "Acompanhante", "IPs", "Fotos Enviadas", "Vezes Marcado", "Total Participacoes", "Pessoas que Marcou"].join(";")
                 ];
                 participantesConsolidadosFesta.forEach(p => {
                     const marcadosSet = new Set();
@@ -1238,8 +1465,9 @@
                     const cols = [
                         `"${String(p.nome).replace(/"/g, '""')}"`,
                         `"${String(p.matricula || "").replace(/"/g, '""')}"`,
-                        `"${String(p.tipo || "").replace(/"/g, '""')}"`,
+                        `"${String(p.cpf || "").replace(/"/g, '""')}"`,
                         `"${String(p.setor || "Não informado").replace(/"/g, '""')}"`,
+                        `"${String(p.acompanhante || "").replace(/"/g, '""')}"`,
                         `"${Array.from(p.ips).join(", ") || "-"}"`,
                         p.fotosEnviadas.length,
                         p.fotosOndeFoiMarcado.length,
@@ -1264,7 +1492,9 @@
                 if (!dados) return alert("Dados da foto não encontrados.");
 
                 const marcados = extrairMarcadosFesta(dados);
-                const idFmt = formatarIdentificacao(dados);
+                const matFmt = dados.matricula ? String(dados.matricula).trim() : "Não informado";
+                const cpfFmt = dados.cpf ? String(dados.cpf).trim() : "Não informado";
+                const acompFmt = (dados.acompanhante || dados.nome_acompanhante || "").trim() || "Não informado";
                 const ipFmt = dados.ip ? String(dados.ip).trim() : "Não registrado";
                 const setorFmt = dados.setor && dados.setor.trim() !== "" ? dados.setor.trim() : "Não informado";
                 const dataHoraFmt = formatarDataHoraFesta(dados);
@@ -1300,9 +1530,21 @@
 
                     <div class="ficha-grid-dados">
                         <div class="ficha-campo">
-                            <label>Matrícula / Tipo</label>
+                            <label>Matrícula</label>
                             <div class="ficha-campo-valor">
-                                <span style="color:#f1c40f;">${escapeHtml(idFmt)}</span>
+                                <span style="color:#f1c40f;">${escapeHtml(matFmt)}</span>
+                            </div>
+                        </div>
+                        <div class="ficha-campo">
+                            <label>CPF</label>
+                            <div class="ficha-campo-valor">
+                                <span>${escapeHtml(cpfFmt)}</span>
+                            </div>
+                        </div>
+                        <div class="ficha-campo full">
+                            <label>Acompanhante Cadastrado</label>
+                            <div class="ficha-campo-valor">
+                                <span style="color:#1abc9c;">${escapeHtml(acompFmt)}</span>
                             </div>
                         </div>
                         <div class="ficha-campo">
@@ -1312,7 +1554,7 @@
                                 <button type="button" class="btn-copiar-mini" onclick="copiarTextoFicha('${escapeHtml(ipFmt)}', this)">Copiar</button>
                             </div>
                         </div>
-                        <div class="ficha-campo full">
+                        <div class="ficha-campo">
                             <label>Data e Hora do Envio</label>
                             <div class="ficha-campo-valor"><span>${escapeHtml(dataHoraFmt)}</span></div>
                         </div>
@@ -1332,7 +1574,9 @@
                 const p = participantesPorChaveFesta[chave];
                 if (!p) return alert("Ficha do participante não encontrada.");
 
-                const idFmt = formatarIdentificacao(p);
+                const matFmt = p.matricula ? String(p.matricula).trim() : "Não informado";
+                const cpfFmt = p.cpf ? String(p.cpf).trim() : "Não informado";
+                const acompFmt = p.acompanhante ? String(p.acompanhante).trim() : "Não informado";
                 const setorFmt = p.setor && p.setor.trim() !== "" ? p.setor.trim() : "Não informado";
                 const ipsFmt = Array.from(p.ips).join(", ") || "Não registrado";
 
@@ -1382,14 +1626,24 @@
                             <div class="ficha-campo-valor"><span>${escapeHtml(p.nome)}</span></div>
                         </div>
                         <div class="ficha-campo">
-                            <label>Matrícula / Tipo</label>
+                            <label>Matrícula</label>
                             <div class="ficha-campo-valor">
-                                <span style="color:#f1c40f;">${escapeHtml(idFmt)}</span>
+                                <span style="color:#f1c40f;">${escapeHtml(matFmt)}</span>
+                            </div>
+                        </div>
+                        <div class="ficha-campo">
+                            <label>CPF</label>
+                            <div class="ficha-campo-valor">
+                                <span>${escapeHtml(cpfFmt)}</span>
                             </div>
                         </div>
                         <div class="ficha-campo">
                             <label>Setor</label>
                             <div class="ficha-campo-valor"><span>${escapeHtml(setorFmt)}</span></div>
+                        </div>
+                        <div class="ficha-campo">
+                            <label>Acompanhante Cadastrado</label>
+                            <div class="ficha-campo-valor"><span style="color:#1abc9c;">${escapeHtml(acompFmt)}</span></div>
                         </div>
                         <div class="ficha-campo full">
                             <label>IP(s) Registrado(s)</label>
@@ -1422,6 +1676,15 @@
                 await setDoc(doc(db, "config_festa", "moderacao"), { ativa: e.target.checked }, { merge: true });
             };
 
+            chkMascaraSemQr.onchange = async (e) => {
+                const ativaSemQr = e.target.checked;
+                await setDoc(doc(db, "config_festa", "visual"), {
+                    mascara_sem_qr: ativaSemQr,
+                    url_mascara_sem_qr: URL_MASCARA_SEM_QR,
+                    url_mascara_ativa: ativaSemQr ? URL_MASCARA_SEM_QR : ""
+                }, { merge: true });
+            };
+
             const unsubTextos = onSnapshot(doc(db, "config_festa", "textos"), (docSnap) => {
                 if(docSnap.exists()){
                     const d = docSnap.data();
@@ -1438,6 +1701,7 @@
                     const d = docSnap.data();
                     if (d.tempo_exibicao) selectTempoFesta.value = d.tempo_exibicao;
                     if (d.tempo_mosaico) selectTempoMosaico.value = d.tempo_mosaico;
+                    chkMascaraSemQr.checked = d.mascara_sem_qr === true;
                 }
             });
 
@@ -1465,6 +1729,14 @@
                 setTimeout(() => lbl.style.display = 'none', 3000);
             };
 
+            const unsubConvidadosCsv = onSnapshot(collection(db, "convidados_festa"), (snapshot) => {
+                listaCsvFesta = [];
+                snapshot.forEach(docSnap => {
+                    listaCsvFesta.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                consolidarParticipantesFesta();
+            });
+
             const renderizarCardFesta = (dados, id, statusCard) => {
                 fotosPorIdFesta[id] = { id, ...dados };
                 const urlImagem = dados.url_thumb || dados.url_imagem;
@@ -1472,7 +1744,7 @@
                 const setor = dados.setor ? dados.setor : "Sem setor";
                 const idInfo = dados.matricula
                     ? `Mat.: ${dados.matricula}`
-                    : (dados.tipo_participante === "acompanhante" ? "Acompanhante" : "Colaborador");
+                    : (dados.cpf ? `CPF: ${dados.cpf}` : (dados.tipo_participante === "acompanhante" ? "Acompanhante" : "Colaborador"));
                 const ipInfo = dados.ip ? `IP: ${dados.ip}` : "IP: -";
                 const marcados = extrairMarcadosFesta(dados);
                 const badgeMarcadosHtml = marcados.length > 0
@@ -1552,7 +1824,7 @@
                 sincronizarContadorServidor("fotos_festa", [fotosFestaPendentes, fotosFestaAprovadas, fotosFestaExcluidas]);
             });
 
-            inscricoesGlobais.push(unsub1, unsub2, unsubLixeiraFesta, unsubTextos, unsubTempo, unsubModeracao);
+            inscricoesGlobais.push(unsub1, unsub2, unsubLixeiraFesta, unsubTextos, unsubTempo, unsubModeracao, unsubConvidadosCsv);
 
             window.atualizarStatusFesta = async (id, status) => { 
                 if (status === 'aprovado' && bloqueioAprovacaoFesta) return; 
