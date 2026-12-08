@@ -355,6 +355,9 @@
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
 
+        const URL_MASCARA_PADRAO = "IMG%20Tardezinha/Mascara%20Tardezinha.png";
+        const URL_MASCARA_SEM_QR_PADRAO = "https://raw.githubusercontent.com/althierestm/TVInterativa-FCV/main/IMG%20Tardezinha/Mascara%20Tardezinha%20sem%20qr%20code.png";
+
         const btnFullscreen = document.getElementById('btnFullscreen');
         btnFullscreen.addEventListener('click', () => {
             if (!document.fullscreenElement) {
@@ -375,6 +378,7 @@
         window.addEventListener('resize', ajustarEscala);
         ajustarEscala();
 
+        const overlayImg = document.getElementById('overlayImg');
         const fotoA = document.getElementById('fotoA');
         const fotoB = document.getElementById('fotoB');
         const camadaMosaico = document.getElementById('camadaMosaico');
@@ -399,10 +403,23 @@
         let inicioExibicaoAtual = 0;
         let duracaoExibicaoAtual = 15000;
 
+        let mascaraSemQrAtiva = false;
+        let urlMascaraSemQrConfig = URL_MASCARA_SEM_QR_PADRAO;
+
         const STAGE_W = 1080;
         const STAGE_H = 1620;
         const CARD_W = 176;
         const CARD_H = 266;
+
+        function atualizarMascaraPainel() {
+            const alvoSrc = mascaraSemQrAtiva
+                ? (urlMascaraSemQrConfig || URL_MASCARA_SEM_QR_PADRAO)
+                : URL_MASCARA_PADRAO;
+
+            if (overlayImg.getAttribute('src') !== alvoSrc) {
+                overlayImg.src = alvoSrc;
+            }
+        }
 
         function normalizarTempoMs(valor, padraoMs) {
             const num = Number(valor);
@@ -533,7 +550,6 @@
         }
 
         function gerarPosicoesMosaicoAleatorias(qtd) {
-            // Zona reservada no topo central para a logo da Tardezinha
             const zonaLogo = obterCantosRotacionados(540, 140, 420, 240, 0);
 
             const configsTentativa = [
@@ -584,7 +600,6 @@
                 }
             }
 
-            // Fallback garantido preservando o espaço da logo no topo central
             const slotsSeguro = [
                 { x: 165, y: 175 }, { x: 915, y: 175 },
                 { x: 165, y: 455 }, { x: 415, y: 445 }, { x: 665, y: 445 }, { x: 915, y: 455 },
@@ -615,7 +630,16 @@
                     tempoMosaico = normalizarTempoMs(rawMosaico, 15000);
                 }
 
+                mascaraSemQrAtiva = data.mascara_sem_qr === true;
+                if (data.url_mascara_sem_qr) {
+                    urlMascaraSemQrConfig = data.url_mascara_sem_qr;
+                }
+
+                atualizarMascaraPainel();
                 atualizarTimerEmTempoReal();
+            } else {
+                mascaraSemQrAtiva = false;
+                atualizarMascaraPainel();
             }
         });
 
