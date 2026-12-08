@@ -464,7 +464,7 @@
             <div class="glass-panel" style="max-width: 800px; margin: 0 auto 25px auto;">
                 <h3>Lista de Convidados / Colaboradores (CSV)</h3>
                 <div class="upload-row" style="margin-bottom: 8px;">
-                    <label>Selecione o arquivo CSV (Nome, Matrícula, CPF, Setor, Acompanhante):</label>
+                    <label>Selecione o arquivo CSV (Nome, Matrícula, CPF, Setor, Acompanhante, Instagram):</label>
                     <input type="file" id="inputCsvConvidadosFesta" accept=".csv,text/csv" style="background:#1a1a2e; border:1px solid #0f3460; color:white; padding:10px; border-radius:6px; width:100%; font-family:'Montserrat', sans-serif; box-sizing:border-box;">
                 </div>
                 <div class="csv-opcoes-row">
@@ -570,7 +570,7 @@
                 </div>
 
                 <div class="filtros-participantes">
-                    <input type="text" id="buscaParticipanteFesta" placeholder="Buscar por nome, matrícula, CPF, setor, acompanhante ou IP...">
+                    <input type="text" id="buscaParticipanteFesta" placeholder="Buscar por nome, matrícula, CPF, setor, acompanhante, @ ou IP...">
                     <select id="filtroTipoParticipanteFesta">
                         <option value="todos">Todos os Participantes</option>
                         <option value="enviou">Enviaram Foto</option>
@@ -807,6 +807,24 @@
                 .replace(/'/g, "&#39;");
         }
 
+        function formatarInstagram(valor) {
+            if (!valor) return "";
+            const limpo = String(valor).trim().replace(/^@+/, "").trim();
+            if (!limpo) return "";
+            return `@${limpo}`;
+        }
+
+        function extrairInstagramDados(dados) {
+            if (!dados) return "";
+            return formatarInstagram(
+                dados.instagram ||
+                dados.arroba ||
+                dados.rede_social ||
+                dados.ig ||
+                ""
+            );
+        }
+
         function formatarIdentificacao(dados) {
             const mat = dados.matricula ? String(dados.matricula).trim() : "";
             const cpf = dados.cpf ? String(dados.cpf).trim() : "";
@@ -884,7 +902,8 @@
 
             const temCabecalho = colNorm.some(k =>
                 k.includes("nome") || k.includes("colaborador") || k.includes("convidado") ||
-                k.includes("matricula") || k.includes("cpf") || k.includes("setor") || k.includes("acompanhante")
+                k.includes("matricula") || k.includes("cpf") || k.includes("setor") ||
+                k.includes("acompanhante") || k.includes("instagram") || k.includes("arroba") || k.includes("ig")
             );
 
             const idxNome = acharIndice(["nome", "colaborador", "convidado", "funcionario", "participante"], 0);
@@ -892,6 +911,7 @@
             const idxCpf = acharIndice(["cpf", "documento"], 2);
             const idxSetor = acharIndice(["setor", "departamento", "area", "unidade"], 3);
             const idxAcompanhante = acharIndice(["acompanhante", "conjuge", "convidado_extra", "parceiro", "acompanhante_nome"], 4);
+            const idxInstagram = acharIndice(["instagram", "arroba", "ig", "rede_social", "social"], -1);
 
             const inicioDados = temCabecalho ? 1 : 0;
             const registros = [];
@@ -903,6 +923,7 @@
                 const cpf = (cols[idxCpf] || "").trim();
                 const setor = (cols[idxSetor] || "").trim();
                 const acompanhante = (cols[idxAcompanhante] || "").trim();
+                const instagram = idxInstagram !== -1 ? formatarInstagram(cols[idxInstagram] || "") : "";
 
                 if (!nome && !matricula && !cpf) continue;
 
@@ -912,7 +933,8 @@
                     cpf,
                     setor,
                     acompanhante,
-                    chave_busca: normalizarChaveTexto(`${nome} ${matricula} ${cpf} ${setor} ${acompanhante}`),
+                    instagram,
+                    chave_busca: normalizarChaveTexto(`${nome} ${matricula} ${cpf} ${setor} ${acompanhante} ${instagram}`),
                     atualizado_em: serverTimestamp()
                 });
             }
@@ -975,7 +997,7 @@
                 dados.quem_na_foto.split(",").forEach(parte => {
                     const nomeLimpo = parte.trim();
                     if (nomeLimpo) {
-                        resultado.push({ nome: nomeLimpo, setor: "", matricula: "", cpf: "", acompanhante: "", tipo: "" });
+                        resultado.push({ nome: nomeLimpo, setor: "", matricula: "", cpf: "", acompanhante: "", instagram: "", tipo: "" });
                     }
                 });
             }
@@ -995,7 +1017,7 @@
                 if (Array.isArray(bruto)) {
                     bruto.forEach(entry => {
                         if (typeof entry === "string" && entry.trim()) {
-                            resultado.push({ nome: entry.trim(), setor: "", matricula: "", cpf: "", acompanhante: "", tipo: "" });
+                            resultado.push({ nome: entry.trim(), setor: "", matricula: "", cpf: "", acompanhante: "", instagram: "", tipo: "" });
                         } else if (entry && typeof entry === "object") {
                             const nome = entry.nome || entry.name || entry.colaborador || entry.titulo || "";
                             if (String(nome).trim()) {
@@ -1005,6 +1027,7 @@
                                     matricula: String(entry.matricula || "").trim(),
                                     cpf: String(entry.cpf || "").trim(),
                                     acompanhante: String(entry.acompanhante || "").trim(),
+                                    instagram: extrairInstagramDados(entry),
                                     tipo: String(entry.tipo_participante || entry.tipo || "").trim()
                                 });
                             }
@@ -1112,12 +1135,15 @@
                         if (!pessoa.cpf && refCsv.cpf) pessoa.cpf = refCsv.cpf;
                         if (!pessoa.setor && refCsv.setor) pessoa.setor = refCsv.setor;
                         if (!pessoa.acompanhante && refCsv.acompanhante) pessoa.acompanhante = refCsv.acompanhante;
+                        const igCsv = extrairInstagramDados(refCsv);
+                        if (!pessoa.instagram && igCsv) pessoa.instagram = igCsv;
                     }
                 };
 
-                const obterOuCriarPessoa = (nome, matricula, cpf, setor, acompanhante, tipo, daCsv = false) => {
+                const obterOuCriarPessoa = (nome, matricula, cpf, setor, acompanhante, instagram, tipo, daCsv = false) => {
                     const matLimpa = String(matricula || "").trim();
                     const cpfLimpo = String(cpf || "").trim();
+                    const igLimpo = formatarInstagram(instagram);
                     const nomeNorm = normalizarChaveTexto(nome);
                     const chave = `nome_${nomeNorm || normalizarChaveTexto(matLimpa) || normalizarChaveTexto(cpfLimpo) || "sem_nome"}`;
 
@@ -1130,6 +1156,7 @@
                             tipo: tipo || "",
                             setor: String(setor || "").trim(),
                             acompanhante: String(acompanhante || "").trim(),
+                            instagram: igLimpo,
                             daListaCsv: daCsv,
                             ips: new Set(),
                             fotosEnviadas: [],
@@ -1141,6 +1168,7 @@
                         if (!mapa[chave].tipo && tipo) mapa[chave].tipo = tipo;
                         if (!mapa[chave].setor && setor) mapa[chave].setor = String(setor).trim();
                         if (!mapa[chave].acompanhante && acompanhante) mapa[chave].acompanhante = String(acompanhante).trim();
+                        if (!mapa[chave].instagram && igLimpo) mapa[chave].instagram = igLimpo;
                         if (daCsv) mapa[chave].daListaCsv = true;
                         if ((mapa[chave].nome === "Participante sem nome" || mapa[chave].nome === "Convidado sem nome") && nome) {
                             mapa[chave].nome = String(nome).trim();
@@ -1151,7 +1179,7 @@
                 };
 
                 listaCsvFesta.forEach(item => {
-                    obterOuCriarPessoa(item.nome, item.matricula, item.cpf, item.setor, item.acompanhante, "colaborador", true);
+                    obterOuCriarPessoa(item.nome, item.matricula, item.cpf, item.setor, item.acompanhante, extrairInstagramDados(item), "colaborador", true);
                 });
 
                 let totalMarcacoes = 0;
@@ -1164,6 +1192,7 @@
                         foto.cpf,
                         foto.setor,
                         foto.acompanhante || foto.nome_acompanhante,
+                        extrairInstagramDados(foto),
                         foto.tipo_participante,
                         false
                     );
@@ -1175,7 +1204,7 @@
 
                     marcados.forEach(m => {
                         totalMarcacoes++;
-                        const pessoaMarcada = obterOuCriarPessoa(m.nome, m.matricula, m.cpf, m.setor, m.acompanhante, m.tipo, false);
+                        const pessoaMarcada = obterOuCriarPessoa(m.nome, m.matricula, m.cpf, m.setor, m.acompanhante, m.instagram, m.tipo, false);
                         pessoaMarcada.fotosOndeFoiMarcado.push({
                             ...foto,
                             marcadosLista: marcados
@@ -1353,7 +1382,7 @@
 
                     if (termo) {
                         const ipsStr = Array.from(p.ips).join(" ");
-                        const alvo = normalizarChaveTexto(`${p.nome} ${p.matricula} ${p.cpf} ${p.tipo} ${setorLabel} ${p.acompanhante} ${ipsStr}`);
+                        const alvo = normalizarChaveTexto(`${p.nome} ${p.matricula} ${p.cpf} ${p.tipo} ${setorLabel} ${p.acompanhante} ${p.instagram} ${ipsStr}`);
                         if (!alvo.includes(termo)) return false;
                     }
                     return true;
@@ -1455,7 +1484,7 @@
                     return alert("Nenhum participante registrado para exportar.");
                 }
                 const linhas = [
-                    ["Nome", "Matricula", "CPF", "Setor", "Acompanhante", "IPs", "Fotos Enviadas", "Vezes Marcado", "Total Participacoes", "Pessoas que Marcou"].join(";")
+                    ["Nome", "Matricula", "CPF", "Setor", "Acompanhante", "Instagram", "IPs", "Fotos Enviadas", "Vezes Marcado", "Total Participacoes", "Pessoas que Marcou"].join(";")
                 ];
                 participantesConsolidadosFesta.forEach(p => {
                     const marcadosSet = new Set();
@@ -1468,6 +1497,7 @@
                         `"${String(p.cpf || "").replace(/"/g, '""')}"`,
                         `"${String(p.setor || "Não informado").replace(/"/g, '""')}"`,
                         `"${String(p.acompanhante || "").replace(/"/g, '""')}"`,
+                        `"${String(p.instagram || "").replace(/"/g, '""')}"`,
                         `"${Array.from(p.ips).join(", ") || "-"}"`,
                         p.fotosEnviadas.length,
                         p.fotosOndeFoiMarcado.length,
@@ -1495,6 +1525,8 @@
                 const matFmt = dados.matricula ? String(dados.matricula).trim() : "Não informado";
                 const cpfFmt = dados.cpf ? String(dados.cpf).trim() : "Não informado";
                 const acompFmt = (dados.acompanhante || dados.nome_acompanhante || "").trim() || "Não informado";
+                const pessoaConsolidada = participantesConsolidadosFesta.find(p => normalizarChaveTexto(p.nome) === normalizarChaveTexto(dados.nome));
+                const igFmt = extrairInstagramDados(dados) || (pessoaConsolidada && pessoaConsolidada.instagram) || "Não informado";
                 const ipFmt = dados.ip ? String(dados.ip).trim() : "Não registrado";
                 const setorFmt = dados.setor && dados.setor.trim() !== "" ? dados.setor.trim() : "Não informado";
                 const dataHoraFmt = formatarDataHoraFesta(dados);
@@ -1541,7 +1573,14 @@
                                 <span>${escapeHtml(cpfFmt)}</span>
                             </div>
                         </div>
-                        <div class="ficha-campo full">
+                        <div class="ficha-campo">
+                            <label>Instagram</label>
+                            <div class="ficha-campo-valor">
+                                <span style="color:#5dade2;">${escapeHtml(igFmt)}</span>
+                                <button type="button" class="btn-copiar-mini" onclick="copiarTextoFicha('${escapeHtml(igFmt)}', this)">Copiar</button>
+                            </div>
+                        </div>
+                        <div class="ficha-campo">
                             <label>Acompanhante Cadastrado</label>
                             <div class="ficha-campo-valor">
                                 <span style="color:#1abc9c;">${escapeHtml(acompFmt)}</span>
@@ -1577,6 +1616,7 @@
                 const matFmt = p.matricula ? String(p.matricula).trim() : "Não informado";
                 const cpfFmt = p.cpf ? String(p.cpf).trim() : "Não informado";
                 const acompFmt = p.acompanhante ? String(p.acompanhante).trim() : "Não informado";
+                const igFmt = p.instagram ? formatarInstagram(p.instagram) : "Não informado";
                 const setorFmt = p.setor && p.setor.trim() !== "" ? p.setor.trim() : "Não informado";
                 const ipsFmt = Array.from(p.ips).join(", ") || "Não registrado";
 
@@ -1638,14 +1678,21 @@
                             </div>
                         </div>
                         <div class="ficha-campo">
-                            <label>Setor</label>
-                            <div class="ficha-campo-valor"><span>${escapeHtml(setorFmt)}</span></div>
+                            <label>Instagram</label>
+                            <div class="ficha-campo-valor">
+                                <span style="color:#5dade2;">${escapeHtml(igFmt)}</span>
+                                <button type="button" class="btn-copiar-mini" onclick="copiarTextoFicha('${escapeHtml(igFmt)}', this)">Copiar</button>
+                            </div>
                         </div>
                         <div class="ficha-campo">
                             <label>Acompanhante Cadastrado</label>
                             <div class="ficha-campo-valor"><span style="color:#1abc9c;">${escapeHtml(acompFmt)}</span></div>
                         </div>
-                        <div class="ficha-campo full">
+                        <div class="ficha-campo">
+                            <label>Setor</label>
+                            <div class="ficha-campo-valor"><span>${escapeHtml(setorFmt)}</span></div>
+                        </div>
+                        <div class="ficha-campo">
                             <label>IP(s) Registrado(s)</label>
                             <div class="ficha-campo-valor"><span>${escapeHtml(ipsFmt)}</span></div>
                         </div>
