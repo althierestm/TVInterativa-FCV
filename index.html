@@ -175,6 +175,8 @@
             <option value="" disabled selected>Selecione seu setor*</option>
         </select>
 
+        <input type="text" id="instagramInput" placeholder="@ do Instagram (opcional)" autocomplete="off" autocorrect="off" autocapitalize="none" style="display:none;">
+
         <div class="campo-autocomplete" id="boxQuemNaFoto" style="display:none;">
             <div class="tags-container" id="tagsQuemNaFoto"></div>
             <input type="text" id="quemNaFotoInput" placeholder="Quem está na foto? (opcional)" autocomplete="off" autocorrect="off">
@@ -245,7 +247,6 @@
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
 
-        const IMGBB_API_KEY = "a8b17799405822068a6389791f779472";
         const URL_MOLDURA_TARDEZINHA = "IMG%20Tardezinha/Mascara%20Tardezinha.png";
         const URL_MASCARA_SEM_QR_PADRAO = "https://raw.githubusercontent.com/althierestm/TVInterativa-FCV/main/IMG%20Tardezinha/Mascara%20Tardezinha%20sem%20qr%20code.png";
 
@@ -257,6 +258,14 @@
                 .replace(/[\u0300-\u036f]/g, "")
                 .toLowerCase()
                 .trim();
+        }
+
+        function formatarInstagram(valor) {
+            const limpo = String(valor || "")
+                .trim()
+                .replace(/\s+/g, "")
+                .replace(/^@+/, "");
+            return limpo ? `@${limpo}` : "";
         }
 
         const participantesIndexados = BASE_PARTICIPANTES.map((p, idx) => ({
@@ -378,11 +387,18 @@
 
         const nomeInput = document.getElementById('nomeInput');
         const listaSugestoesNome = document.getElementById('listaSugestoesNome');
+        const instagramInput = document.getElementById('instagramInput');
 
         const boxQuemNaFoto = document.getElementById('boxQuemNaFoto');
         const tagsQuemNaFoto = document.getElementById('tagsQuemNaFoto');
         const quemNaFotoInput = document.getElementById('quemNaFotoInput');
         const listaSugestoesQuemNaFoto = document.getElementById('listaSugestoesQuemNaFoto');
+
+        instagramInput.addEventListener('blur', () => {
+            if (instagramInput.value.trim()) {
+                instagramInput.value = formatarInstagram(instagramInput.value);
+            }
+        });
 
         function atualizarMascaraPreview() {
             if (!modoFestaAtivo) {
@@ -536,6 +552,8 @@
             document.body.style.backgroundColor = '#f1866d';
             container.style.borderTopColor = '#ff9800';
             nomeInput.placeholder = "Seu nome (ex: João Silva)*";
+            instagramInput.style.display = 'none';
+            instagramInput.value = '';
             boxQuemNaFoto.style.display = 'none';
             aplicarEstadoAcompanhante(false);
             btnCamera.style.display = 'none';
@@ -552,6 +570,7 @@
             document.body.style.backgroundColor = '#ffffff';
             container.style.borderTopColor = '#ec976d';
             nomeInput.placeholder = "Digite seu nome ou matrícula*";
+            instagramInput.style.display = 'block';
             boxQuemNaFoto.style.display = 'block';
             btnCamera.style.display = 'block';
             btnCamera.style.backgroundColor = '#ec976d';
@@ -745,6 +764,7 @@
                 transaction.set(novoFotoRef, {
                     nome: dadosEnvio.nome,
                     setor: dadosEnvio.setor,
+                    instagram: dadosEnvio.instagram,
                     tipo_participante: dadosEnvio.tipoParticipante,
                     matricula: dadosEnvio.matricula,
                     quem_na_foto: dadosEnvio.quemNaFoto,
@@ -778,6 +798,7 @@
             pessoaSelecionada = null;
             aplicarEstadoAcompanhante(false);
             selectSetores.value = "";
+            instagramInput.value = "";
             pessoasNaFoto = [];
             renderizarTagsQuemNaFoto();
             quemNaFotoInput.value = "";
@@ -790,6 +811,7 @@
         btnEnviar.addEventListener('click', () => {
             const nome = nomeInput.value.trim();
             const setorInputVal = isAcompanhanteSelecionado ? "Acompanhante" : selectSetores.value;
+            const instagramFormatado = formatarInstagram(instagramInput.value);
             const aceitouTermos = document.getElementById('chkTermos').checked;
 
             if (!nome || (!isAcompanhanteSelecionado && !setorInputVal)) {
@@ -819,6 +841,7 @@
             const dadosEnvio = {
                 nome: nome,
                 setor: setorInputVal,
+                instagram: instagramFormatado,
                 tipoParticipante: isAcompanhanteSelecionado ? "acompanhante" : "colaborador",
                 matricula: pessoaSelecionada ? pessoaSelecionada.matricula : "",
                 quemNaFoto: nomesMarcados.join(", ")
