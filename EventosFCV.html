@@ -447,7 +447,55 @@
             return URL_VIDEO_LOGOS_FCV;
         }
 
-        function aplicarEstadoVideoLoop(ativo, novaUrl) {
+        let modoVideoLoopAtual = 'logos';
+        let somDesbloqueadoPorInteracao = false;
+
+        function marcarInteracaoAudio() {
+            somDesbloqueadoPorInteracao = true;
+            if (videoLoopAtivo && modoVideoLoopAtual === 'institucional') {
+                videoLoopPlayer.muted = false;
+                videoLoopPlayer.volume = 1.0;
+                const p = videoLoopPlayer.play();
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+            }
+        }
+
+        document.addEventListener('pointerdown', marcarInteracaoAudio, { passive: true });
+        document.addEventListener('keydown', marcarInteracaoAudio, { passive: true });
+
+        function tocarComAudioSeInstitucional() {
+            const deveTerAudio = modoVideoLoopAtual === 'institucional';
+            videoLoopPlayer.loop = true;
+            if (!deveTerAudio) {
+                videoLoopPlayer.muted = true;
+                videoLoopPlayer.volume = 0;
+                const p = videoLoopPlayer.play();
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+                return;
+            }
+
+            videoLoopPlayer.muted = false;
+            videoLoopPlayer.volume = 1.0;
+            const playPromise = videoLoopPlayer.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+                playPromise.catch(() => {
+                    videoLoopPlayer.muted = true;
+                    videoLoopPlayer.volume = 0;
+                    const fallback = videoLoopPlayer.play();
+                    if (fallback && typeof fallback.catch === 'function') {
+                        fallback.catch(() => {});
+                    }
+                });
+            }
+        }
+
+        function aplicarEstadoVideoLoop(ativo, novaUrl, modo) {
+            if (modo === 'institucional' || modo === 'logos') {
+                modoVideoLoopAtual = modo;
+            } else if (novaUrl) {
+                modoVideoLoopAtual = novaUrl === URL_VIDEO_INSTITUCIONAL_FCV ? 'institucional' : 'logos';
+            }
+
             if (novaUrl) {
                 urlVideoLoopAtual = novaUrl;
             }
@@ -468,18 +516,14 @@
                     videoLoopAtivo = true;
                 }
 
-                if (videoLoopPlayer.getAttribute('src') !== urlVideoLoopAtual) {
+                const trocouVideo = videoLoopPlayer.getAttribute('src') !== urlVideoLoopAtual;
+                if (trocouVideo) {
                     videoLoopPlayer.src = urlVideoLoopAtual;
                     videoLoopPlayer.load();
                 }
 
                 camadaVideoLoop.classList.add('video-loop-ativo');
-                videoLoopPlayer.muted = true;
-                videoLoopPlayer.loop = true;
-                const playPromise = videoLoopPlayer.play();
-                if (playPromise && typeof playPromise.catch === 'function') {
-                    playPromise.catch(() => {});
-                }
+                tocarComAudioSeInstitucional();
             } else {
                 const estavaAtivo = videoLoopAtivo;
                 videoLoopAtivo = false;
@@ -709,11 +753,11 @@
                 }
                 atualizarMascaraPainel();
                 atualizarTimerEmTempoReal();
-                aplicarEstadoVideoLoop(data.video_loop_ativo === true, resolverUrlVideoLoop(data));
+                aplicarEstadoVideoLoop(data.video_loop_ativo === true, resolverUrlVideoLoop(data), data.video_loop_modo);
             } else {
                 mascaraSemQrAtiva = false;
                 atualizarMascaraPainel();
-                aplicarEstadoVideoLoop(false, URL_VIDEO_LOGOS_FCV);
+                aplicarEstadoVideoLoop(false, URL_VIDEO_LOGOS_FCV, 'logos');
             }
         });
         onSnapshot(query(collection(db, "fotos_festa"), where("status", "==", "aprovado")), (snapshot) => {
