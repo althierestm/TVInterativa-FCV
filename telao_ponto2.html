@@ -2,7 +2,7 @@
 
 
 Ícone do app HTML
-Telão2
+Telão2_v2
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -18,7 +18,6 @@ Telão2
         #viewportWrapper { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; overflow: hidden; }
         .tv-scale-box { width: 1920px; height: 1080px; position: absolute; top: 50%; left: 50%; transform-origin: center center; background-color: #000; will-change: transform; }
         
-        /* Área de controles no canto superior direito (oculta em tela cheia, aparece ao passar o mouse) */
         #controlesTopo {
             position: fixed;
             top: 0;
@@ -28,13 +27,13 @@ Telão2
             display: flex;
             gap: 10px;
             opacity: 1;
-            transition: opacity 0.3s ease;
+            transition: opacity 0.4s ease, visibility 0s linear 0s;
         }
         #controlesTopo.modo-oculto {
             opacity: 0;
-        }
-        #controlesTopo.modo-oculto:hover {
-            opacity: 1;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.4s ease, visibility 0s linear 0.4s;
         }
         .btn-topo {
             background: rgba(20, 30, 50, 0.85);
@@ -48,9 +47,10 @@ Telão2
             font-size: 15px;
         }
         .btn-topo:hover, .btn-topo:focus { background: rgba(40, 148, 249, 0.9); outline: none; }
-        #btnInstalarPWA { background: rgba(39, 174, 96, 0.85); border-color: rgba(46, 204, 113, 0.8); }
+        #btnInstalarPWA { display: none; background: rgba(39, 174, 96, 0.85); border-color: rgba(46, 204, 113, 0.8); }
         #btnInstalarPWA:hover { background: rgba(46, 204, 113, 1); }
         #btnAtualizarPagina { display: none; }
+        #btnFullscreen { display: none; }
 
         .marca-dagua { position: absolute; top: 25px; right: 40px; width: 200px; opacity: 0.7; z-index: 9990; pointer-events: none; }
         #relogioTV { position: absolute; bottom: 40px; right: 40px; background: rgba(255, 255, 255, 0.88); border: 1px solid rgba(255, 255, 255, 0.6); box-shadow: 0 4px 12px rgba(0,0,0,0.3); border-radius: 12px; color: #224387; padding: 10px 25px; text-align: center; font-size: 32px; font-weight: 700; letter-spacing: 2px; font-variant-numeric: tabular-nums; z-index: 9990; pointer-events: none; }
@@ -280,7 +280,6 @@ Telão2
         sincronizarHorarioBrasilia();
         setInterval(sincronizarHorarioBrasilia, 3600000);
 
-        /* ================= CONTROLE DA RÁDIO E TELA CHEIA COM HOVER OCULTO ================= */
         let eventoInstalacaoPWA = null;
         let radioAtiva = false;
         let timerReconexaoRadio = null;
@@ -350,16 +349,34 @@ Telão2
             eventoInstalacaoPWA = null;
         });
 
+        let timerOcultarControles = null;
+
+        function revelarControlesTemporariamente() {
+            controlesTopo.classList.remove('modo-oculto');
+            clearTimeout(timerOcultarControles);
+            timerOcultarControles = setTimeout(() => {
+                controlesTopo.classList.add('modo-oculto');
+            }, 5000);
+        }
+
         function atualizarEstadoBotoesTelaCheia() {
             if (document.fullscreenElement) {
                 btnInstalarPWA.style.display = 'none';
+                btnFullscreen.style.display = 'inline-block';
                 btnFullscreen.textContent = 'Sair da Tela Cheia';
                 btnAtualizarPagina.style.display = 'inline-block';
-                controlesTopo.classList.add('modo-oculto');
+                revelarControlesTemporariamente();
             } else {
-                btnFullscreen.textContent = 'Tela Cheia';
+                btnFullscreen.style.display = 'none';
                 btnAtualizarPagina.style.display = 'none';
-                controlesTopo.classList.remove('modo-oculto');
+                revelarControlesTemporariamente();
+            }
+        }
+
+        function ativarTelaCheiaERadio() {
+            iniciarRadio(false);
+            if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen().catch(() => {});
             }
         }
 
@@ -370,28 +387,47 @@ Telão2
                 if (document.documentElement.requestFullscreen) {
                     document.documentElement.requestFullscreen().catch(() => {});
                 }
+                btnFullscreen.style.display = 'inline-block';
                 btnFullscreen.textContent = 'Sair da Tela Cheia';
                 btnAtualizarPagina.style.display = 'inline-block';
-                controlesTopo.classList.add('modo-oculto');
+                revelarControlesTemporariamente();
             } else {
                 if (document.exitFullscreen) {
                     document.exitFullscreen().catch(() => {});
                 }
-                btnFullscreen.textContent = 'Tela Cheia';
+                btnFullscreen.style.display = 'none';
                 btnAtualizarPagina.style.display = 'none';
-                controlesTopo.classList.remove('modo-oculto');
+                revelarControlesTemporariamente();
             }
         }
 
-        btnFullscreen.addEventListener('click', alternarModoTV);
-        btnAtualizarPagina.addEventListener('click', () => location.reload());
+        btnFullscreen.addEventListener('click', (e) => {
+            e.stopPropagation();
+            alternarModoTV();
+        });
+        btnAtualizarPagina.addEventListener('click', (e) => {
+            e.stopPropagation();
+            location.reload();
+        });
         document.addEventListener('fullscreenchange', atualizarEstadoBotoesTelaCheia);
+
+        document.addEventListener('mousemove', revelarControlesTemporariamente, { passive: true });
+        document.addEventListener('touchstart', revelarControlesTemporariamente, { passive: true });
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('#controlesTopo')) {
+                ativarTelaCheiaERadio();
+            }
+            revelarControlesTemporariamente();
+        });
 
         document.addEventListener('keydown', (e) => {
             if ((e.key === 'Enter' || e.key === ' ') && !radioAtiva) {
                 alternarModoTV();
             }
+            revelarControlesTemporariamente();
         });
+
+        revelarControlesTemporariamente();
 
         setInterval(ajustarVolumeRadio, 60000);
 
@@ -402,7 +438,6 @@ Telão2
             }
         }, 3600000);
 
-        /* ================= ESCALA E COLISÃO DOS CARDS (CORRIGIDA) ================= */
         const scaleBox = document.getElementById('tvScaleBox');
         let currentScaleX = 1;
         let currentScaleY = 1;
@@ -448,7 +483,6 @@ Telão2
         setInterval(atualizarRelogio, 2000);
         atualizarRelogio();
 
-        /* ================= CLIMA E ANIMAÇÕES LEVES ================= */
         let dadosClimaProntos = false;
         let isRaining = false;
         let isStorm = false;
@@ -873,7 +907,6 @@ Telão2
             atualizarMotoresClima();
         }
 
-        /* ================= GERENCIADOR DE SLIDES E MEMÓRIA ================= */
         let todosComunicados = [];
         let comunicadosAtivos = [];
         let fotosAprovadas = [];
