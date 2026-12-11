@@ -15,7 +15,7 @@
                 for (let name of names) caches.delete(name);
             });
         }
-    </script>
+</script>
     <style>
         body {
             margin: 0;
@@ -311,6 +311,33 @@
             width: 0%;
             background: linear-gradient(to right, #f39c12, #e94560);
         }
+
+        #camadaVideoLoop {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 25;
+            background-color: #000000;
+            display: none;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.45s ease;
+        }
+
+        #camadaVideoLoop.video-loop-ativo {
+            display: block;
+            opacity: 1;
+        }
+
+        #videoLoopPlayer {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            background-color: #000000;
+            display: block;
+        }
     </style>
 </head>
 <body>
@@ -335,6 +362,10 @@
 
             <div id="numeroDiscreto" style="opacity: 0;"></div>
             <div id="barraProgressoContainer"><div id="barraProgresso"></div></div>
+
+            <div id="camadaVideoLoop">
+                <video id="videoLoopPlayer" autoplay loop muted playsinline preload="auto"></video>
+            </div>
             
             <div id="aguardando">Aguardando fotos...</div>
         </div>
@@ -343,7 +374,6 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
         import { getFirestore, collection, query, where, onSnapshot, doc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
-
         const firebaseConfig = {
             apiKey: "AIzaSyB8ZK0jSY-1E9y90TLfznxi9PI8mf_bJuc",
             authDomain: "festadafirmafcv.firebaseapp.com",
@@ -354,10 +384,10 @@
         };
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
-
         const URL_MASCARA_PADRAO = "IMG%20Tardezinha/Mascara%20Tardezinha.png";
         const URL_MASCARA_SEM_QR_PADRAO = "https://raw.githubusercontent.com/althierestm/TVInterativa-FCV/main/IMG%20Tardezinha/Mascara%20Tardezinha%20sem%20qr%20code.png";
-
+        const URL_VIDEO_LOGOS_FCV = "https://pub-01945466731b49d39a7c45a5d9177a1c.r2.dev/videos/1797014674214-Logos_FCV_2026_-_Tel_o_Anima__o_-_2026.mp4";
+        const URL_VIDEO_INSTITUCIONAL_FCV = "https://pub-01945466731b49d39a7c45a5d9177a1c.r2.dev/videos/1797014589977-50mb_-_tel_o_-_Institucional_-_Tardezinha_da_FCV.mp4";
         const btnFullscreen = document.getElementById('btnFullscreen');
         btnFullscreen.addEventListener('click', () => {
             if (!document.fullscreenElement) {
@@ -367,7 +397,6 @@
         document.addEventListener('fullscreenchange', () => {
             btnFullscreen.style.display = document.fullscreenElement ? 'none' : 'block';
         });
-
         const scaleBox = document.getElementById('tvScaleBox');
         function ajustarEscala() {
             const scaleX = window.innerWidth / 1080;
@@ -377,7 +406,6 @@
         }
         window.addEventListener('resize', ajustarEscala);
         ajustarEscala();
-
         const overlayImg = document.getElementById('overlayImg');
         const fotoA = document.getElementById('fotoA');
         const fotoB = document.getElementById('fotoB');
@@ -386,7 +414,8 @@
         const aguardando = document.getElementById('aguardando');
         const barraProgresso = document.getElementById('barraProgresso');
         const numeroDiscreto = document.getElementById('numeroDiscreto');
-
+        const camadaVideoLoop = document.getElementById('camadaVideoLoop');
+        const videoLoopPlayer = document.getElementById('videoLoopPlayer');
         let fotosAtivas = [];
         let idsConhecidos = new Set();
         let filaPrioritaria = [];
@@ -398,35 +427,106 @@
         let tempoMosaico = 15000;
         let contadorCicloMosaico = 0;
         let primeiraCarga = true;
-
         let modoExibicaoAtual = null;
         let inicioExibicaoAtual = 0;
         let duracaoExibicaoAtual = 15000;
-
         let mascaraSemQrAtiva = false;
         let urlMascaraSemQrConfig = URL_MASCARA_SEM_QR_PADRAO;
 
+        let videoLoopAtivo = false;
+        let urlVideoLoopAtual = URL_VIDEO_LOGOS_FCV;
+        let tempoRestantePausadoMs = null;
+
+        function resolverUrlVideoLoop(data) {
+            if (data && typeof data.video_loop_url === 'string' && data.video_loop_url.trim() !== '') {
+                return data.video_loop_url.trim();
+            }
+            if (data && data.video_loop_modo === 'institucional') {
+                return URL_VIDEO_INSTITUCIONAL_FCV;
+            }
+            return URL_VIDEO_LOGOS_FCV;
+        }
+
+        function aplicarEstadoVideoLoop(ativo, novaUrl) {
+            if (novaUrl) {
+                urlVideoLoopAtual = novaUrl;
+            }
+
+            if (ativo) {
+                if (!videoLoopAtivo) {
+                    if (timerLoop && modoExibicaoAtual) {
+                        const decorrido = Date.now() - inicioExibicaoAtual;
+                        tempoRestantePausadoMs = Math.max(350, duracaoExibicaoAtual - decorrido);
+                        clearTimeout(timerLoop);
+                        timerLoop = null;
+                        const larguraAtual = getComputedStyle(barraProgresso).width;
+                        const larguraTotal = barraProgressoContainer.clientWidth || 1;
+                        const pctAtual = Math.min(99, Math.max(0, (parseFloat(larguraAtual) / larguraTotal) * 100));
+                        barraProgresso.style.transition = 'none';
+                        barraProgresso.style.width = `${pctAtual}%`;
+                    }
+                    videoLoopAtivo = true;
+                }
+
+                if (videoLoopPlayer.getAttribute('src') !== urlVideoLoopAtual) {
+                    videoLoopPlayer.src = urlVideoLoopAtual;
+                    videoLoopPlayer.load();
+                }
+
+                camadaVideoLoop.classList.add('video-loop-ativo');
+                videoLoopPlayer.muted = true;
+                videoLoopPlayer.loop = true;
+                const playPromise = videoLoopPlayer.play();
+                if (playPromise && typeof playPromise.catch === 'function') {
+                    playPromise.catch(() => {});
+                }
+            } else {
+                const estavaAtivo = videoLoopAtivo;
+                videoLoopAtivo = false;
+
+                camadaVideoLoop.classList.remove('video-loop-ativo');
+                videoLoopPlayer.pause();
+
+                if (estavaAtivo && fotosAtivas.length > 0 && modoExibicaoAtual) {
+                    const duracaoRetomada = tempoRestantePausadoMs || (modoExibicaoAtual === 'mosaico' ? tempoMosaico : tempoExibicao);
+                    const duracaoCheia = modoExibicaoAtual === 'mosaico' ? tempoMosaico : tempoExibicao;
+                    const percentualInicio = Math.min(98, Math.max(0, ((duracaoCheia - duracaoRetomada) / duracaoCheia) * 100));
+                    tempoRestantePausadoMs = null;
+
+                    clearTimeout(timerLoop);
+                    inicioExibicaoAtual = Date.now() - (duracaoCheia - duracaoRetomada);
+                    duracaoExibicaoAtual = duracaoCheia;
+                    animarBarra(duracaoRetomada, percentualInicio);
+
+                    timerLoop = setTimeout(() => {
+                        if (modoExibicaoAtual === 'mosaico') {
+                            fecharMosaicoEContinuar();
+                        } else {
+                            rodarProximaFoto();
+                        }
+                    }, duracaoRetomada);
+                } else if (estavaAtivo && fotosAtivas.length > 0 && !timerLoop) {
+                    rodarProximaFoto();
+                }
+            }
+        }
         const STAGE_W = 1080;
         const STAGE_H = 1620;
         const CARD_W = 176;
         const CARD_H = 266;
-
         function atualizarMascaraPainel() {
             const alvoSrc = mascaraSemQrAtiva
                 ? (urlMascaraSemQrConfig || URL_MASCARA_SEM_QR_PADRAO)
                 : URL_MASCARA_PADRAO;
-
             if (overlayImg.getAttribute('src') !== alvoSrc) {
                 overlayImg.src = alvoSrc;
             }
         }
-
         function normalizarTempoMs(valor, padraoMs) {
             const num = Number(valor);
             if (!Number.isFinite(num) || num <= 0) return padraoMs;
             return num < 1000 ? Math.round(num * 1000) : Math.round(num);
         }
-
         function animarBarra(tempoMs, inicioPercentual = 0) {
             barraProgresso.style.transition = 'none';
             barraProgresso.style.width = `${Math.min(100, Math.max(0, inicioPercentual))}%`;
@@ -435,14 +535,12 @@
                 barraProgresso.style.width = '100%';
             }, 30);
         }
-
         function agendarProximoPasso(duracaoMs, modo) {
             clearTimeout(timerLoop);
             modoExibicaoAtual = modo;
             inicioExibicaoAtual = Date.now();
             duracaoExibicaoAtual = duracaoMs;
             animarBarra(duracaoMs, 0);
-
             timerLoop = setTimeout(() => {
                 if (modo === 'mosaico') {
                     fecharMosaicoEContinuar();
@@ -451,20 +549,16 @@
                 }
             }, duracaoMs);
         }
-
         function atualizarTimerEmTempoReal() {
             if (!timerLoop || !modoExibicaoAtual) return;
             const novoAlvo = modoExibicaoAtual === 'mosaico' ? tempoMosaico : tempoExibicao;
             if (novoAlvo === duracaoExibicaoAtual) return;
-
             const decorrido = Date.now() - inicioExibicaoAtual;
             const restante = Math.max(350, novoAlvo - decorrido);
             const percentualAtual = Math.min(98, (decorrido / novoAlvo) * 100);
-
             clearTimeout(timerLoop);
             duracaoExibicaoAtual = novoAlvo;
             animarBarra(restante, percentualAtual);
-
             timerLoop = setTimeout(() => {
                 if (modoExibicaoAtual === 'mosaico') {
                     fecharMosaicoEContinuar();
@@ -473,7 +567,6 @@
                 }
             }, restante);
         }
-
         function embaralhar(array) {
             const copia = [...array];
             for (let i = copia.length - 1; i > 0; i--) {
@@ -482,7 +575,6 @@
             }
             return copia;
         }
-
         function obterCantosRotacionados(cx, cy, w, h, anguloDeg) {
             const rad = (anguloDeg * Math.PI) / 180;
             const cos = Math.cos(rad);
@@ -500,7 +592,6 @@
                 y: cy + lx * sin + ly * cos
             }));
         }
-
         function cabeNaTela(cantos, margemX = 22, margemTopo = 22, margemBase = 28) {
             for (const p of cantos) {
                 if (
@@ -514,7 +605,6 @@
             }
             return true;
         }
-
         function retangulosColidem(rectA, rectB, folgaMinima = 1.5) {
             const poligonos = [rectA, rectB];
             for (const poli of poligonos) {
@@ -526,21 +616,18 @@
                     const len = Math.hypot(nx, ny);
                     const ux = nx / len;
                     const uy = ny / len;
-
                     let minA = Infinity, maxA = -Infinity;
                     for (const p of rectA) {
                         const proj = p.x * ux + p.y * uy;
                         if (proj < minA) minA = proj;
                         if (proj > maxA) maxA = proj;
                     }
-
                     let minB = Infinity, maxB = -Infinity;
                     for (const p of rectB) {
                         const proj = p.x * ux + p.y * uy;
                         if (proj < minB) minB = proj;
                         if (proj > maxB) maxB = proj;
                     }
-
                     if (maxA + folgaMinima <= minB || maxB + folgaMinima <= minA) {
                         return false;
                     }
@@ -548,38 +635,30 @@
             }
             return true;
         }
-
         function gerarPosicoesMosaicoAleatorias(qtd) {
             const zonaLogo = obterCantosRotacionados(540, 140, 420, 240, 0);
-
             const configsTentativa = [
                 { folga: 2, anguloMax: 10.5, tentativasLayout: 40 },
                 { folga: 0.5, anguloMax: 8, tentativasLayout: 40 },
                 { folga: 0, anguloMax: 5, tentativasLayout: 40 }
             ];
-
             for (const cfg of configsTentativa) {
                 for (let tentativa = 0; tentativa < cfg.tentativasLayout; tentativa++) {
                     const posicionados = [];
                     let falhou = false;
-
                     for (let i = 0; i < qtd; i++) {
                         let encaixou = false;
-
                         for (let k = 0; k < 450; k++) {
                             const sinal = Math.random() < 0.5 ? -1 : 1;
                             const angulo = sinal * (1.2 + Math.random() * (cfg.anguloMax - 1.2));
                             const radAbs = (Math.abs(angulo) * Math.PI) / 180;
                             const meiaLarguraBox = (CARD_W * Math.cos(radAbs) + CARD_H * Math.sin(radAbs)) / 2;
                             const meiaAlturaBox = (CARD_W * Math.sin(radAbs) + CARD_H * Math.cos(radAbs)) / 2;
-
                             const cx = 22 + meiaLarguraBox + Math.random() * (STAGE_W - 44 - meiaLarguraBox * 2);
                             const cy = 22 + meiaAlturaBox + Math.random() * (STAGE_H - 50 - meiaAlturaBox * 2);
-
                             const cantos = obterCantosRotacionados(cx, cy, CARD_W, CARD_H, angulo);
                             if (!cabeNaTela(cantos)) continue;
                             if (retangulosColidem(cantos, zonaLogo, 6)) continue;
-
                             const bateu = posicionados.some(item => retangulosColidem(cantos, item.cantos, cfg.folga));
                             if (!bateu) {
                                 posicionados.push({ x: cx, y: cy, angulo, cantos });
@@ -587,19 +666,16 @@
                                 break;
                             }
                         }
-
                         if (!encaixou) {
                             falhou = true;
                             break;
                         }
                     }
-
                     if (!falhou && posicionados.length === qtd) {
                         return posicionados;
                     }
                 }
             }
-
             const slotsSeguro = [
                 { x: 165, y: 175 }, { x: 915, y: 175 },
                 { x: 165, y: 455 }, { x: 415, y: 445 }, { x: 665, y: 445 }, { x: 915, y: 455 },
@@ -616,54 +692,47 @@
                 };
             });
         }
-
         onSnapshot(doc(db, "config_festa", "visual"), (docSnap) => {
             if (docSnap.exists()) {
                 const data = docSnap.data();
                 const rawExibicao = data.tempo_exibicao ?? data.tempoExibicao ?? data.tempo_foto ?? data.tempoFoto;
                 const rawMosaico = data.tempo_mosaico ?? data.tempoMosaico;
-
                 if (rawExibicao !== undefined && rawExibicao !== null) {
                     tempoExibicao = normalizarTempoMs(rawExibicao, 15000);
                 }
                 if (rawMosaico !== undefined && rawMosaico !== null) {
                     tempoMosaico = normalizarTempoMs(rawMosaico, 15000);
                 }
-
                 mascaraSemQrAtiva = data.mascara_sem_qr === true;
                 if (data.url_mascara_sem_qr) {
                     urlMascaraSemQrConfig = data.url_mascara_sem_qr;
                 }
-
                 atualizarMascaraPainel();
                 atualizarTimerEmTempoReal();
+                aplicarEstadoVideoLoop(data.video_loop_ativo === true, resolverUrlVideoLoop(data));
             } else {
                 mascaraSemQrAtiva = false;
                 atualizarMascaraPainel();
+                aplicarEstadoVideoLoop(false, URL_VIDEO_LOGOS_FCV);
             }
         });
-
         onSnapshot(query(collection(db, "fotos_festa"), where("status", "==", "aprovado")), (snapshot) => {
             const novasFotos = [];
             snapshot.forEach(docSnap => {
                 novasFotos.push({ id: docSnap.id, ...docSnap.data() });
             });
-
             novasFotos.sort((a, b) => (a.numeroFila || 0) - (b.numeroFila || 0));
-
             if (primeiraCarga) {
                 novasFotos.forEach(f => idsConhecidos.add(f.id));
                 primeiraCarga = false;
             } else {
                 const idsAtuaisNoBanco = new Set(novasFotos.map(f => f.id));
-
                 for (const idAntigo of idsConhecidos) {
                     if (!idsAtuaisNoBanco.has(idAntigo)) {
                         idsConhecidos.delete(idAntigo);
                     }
                 }
                 filaPrioritaria = filaPrioritaria.filter(id => idsAtuaisNoBanco.has(id));
-
                 novasFotos.forEach(f => {
                     if (!idsConhecidos.has(f.id)) {
                         idsConhecidos.add(f.id);
@@ -671,9 +740,7 @@
                     }
                 });
             }
-
             fotosAtivas = novasFotos;
-
             if (fotosAtivas.length === 0) {
                 aguardando.style.display = 'block';
                 fotoA.classList.remove('foto-ativa', 'foto-saindo');
@@ -692,10 +759,9 @@
                 idsConhecidos.clear();
             } else {
                 aguardando.style.display = 'none';
-                if (!timerLoop) rodarProximaFoto();
+                if (!timerLoop && !videoLoopAtivo) rodarProximaFoto();
             }
         });
-
         function fecharMosaicoEContinuar() {
             camadaMosaico.classList.remove('mosaico-ativo');
             setTimeout(() => {
@@ -705,27 +771,22 @@
             }, 800);
             rodarProximaFoto();
         }
-
         function exibirMosaicoUltimas15() {
             const ultimas15 = fotosAtivas.slice(-15);
             if (ultimas15.length === 0) {
                 rodarProximaFoto();
                 return;
             }
-
             const fotosEmbaralhadas = embaralhar(ultimas15);
             const posicoesAleatorias = gerarPosicoesMosaicoAleatorias(fotosEmbaralhadas.length);
             const ordemSurgir = embaralhar(Array.from({ length: fotosEmbaralhadas.length }, (_, i) => i));
-
             mosaicoCardsContainer.innerHTML = '';
             numeroDiscreto.style.opacity = 0;
-
             fotosEmbaralhadas.forEach((foto, idx) => {
                 const pos = posicoesAleatorias[idx];
                 const anguloFinal = pos.angulo;
                 const anguloInicial = anguloFinal * 3.2;
                 const delayMs = ordemSurgir[idx] * 130;
-
                 const card = document.createElement('div');
                 card.className = 'polaroid-card';
                 card.style.left = `${pos.x.toFixed(1)}px`;
@@ -733,58 +794,45 @@
                 card.style.setProperty('--rot-ini', `${anguloInicial.toFixed(2)}deg`);
                 card.style.setProperty('--rot-fim', `${anguloFinal.toFixed(2)}deg`);
                 card.style.setProperty('--delay', `${delayMs}ms`);
-
                 const fotoBox = document.createElement('div');
                 fotoBox.className = 'polaroid-foto-box';
-
                 const img = document.createElement('img');
                 img.src = foto.url_imagem || foto.url_thumb || '';
                 img.alt = '';
                 fotoBox.appendChild(img);
-
                 const legenda = document.createElement('div');
                 legenda.className = 'polaroid-legenda';
-
                 const nomeEl = document.createElement('div');
                 nomeEl.className = 'polaroid-nome';
                 nomeEl.textContent = foto.nome || '';
-
                 const setorEl = document.createElement('div');
                 setorEl.className = 'polaroid-setor';
                 setorEl.textContent = foto.setor || '';
-
                 legenda.appendChild(nomeEl);
                 legenda.appendChild(setorEl);
-
                 card.appendChild(fotoBox);
                 card.appendChild(legenda);
                 mosaicoCardsContainer.appendChild(card);
-
                 requestAnimationFrame(() => {
                     card.classList.add('surgir');
                 });
             });
-
             camadaMosaico.classList.add('mosaico-ativo');
             agendarProximoPasso(tempoMosaico, 'mosaico');
         }
-
         function rodarProximaFoto() {
             if (fotosAtivas.length === 0) {
                 timerLoop = null;
                 modoExibicaoAtual = null;
                 return;
             }
-
             if (filaPrioritaria.length === 0 && contadorCicloMosaico >= 15) {
                 contadorCicloMosaico = 0;
                 exibirMosaicoUltimas15();
                 return;
             }
-
             let proxFoto = null;
             let veioDoFuraFila = false;
-
             while (filaPrioritaria.length > 0 && !proxFoto) {
                 const idPrioritario = filaPrioritaria.shift();
                 const encontrada = fotosAtivas.find(f => f.id === idPrioritario);
@@ -794,7 +842,6 @@
                     idsFuraFilaExibidos.add(encontrada.id);
                 }
             }
-
             if (!proxFoto) {
                 let tentativas = 0;
                 while (tentativas < fotosAtivas.length) {
@@ -816,22 +863,17 @@
                     proxFoto = fotosAtivas[0];
                 }
             }
-
             const imgPrincipal = proxFoto.url_imagem || proxFoto.url_thumb;
             const imgFallback = proxFoto.url_thumb && proxFoto.url_thumb !== imgPrincipal ? proxFoto.url_thumb : null;
-
             carregarEExibirFoto(proxFoto, imgPrincipal, imgFallback, veioDoFuraFila);
         }
-
         function carregarEExibirFoto(proxFoto, urlAtual, urlReserva, veioDoFuraFila) {
             if (!urlAtual) {
                 timerLoop = setTimeout(rodarProximaFoto, 500);
                 return;
             }
-
             let finalizou = false;
             const imgPreload = new Image();
-
             const timeoutCarregamento = setTimeout(() => {
                 if (finalizou) return;
                 finalizou = true;
@@ -841,23 +883,18 @@
                     timerLoop = setTimeout(rodarProximaFoto, 1000);
                 }
             }, 8000);
-
             imgPreload.onload = () => {
                 if (finalizou) return;
                 finalizou = true;
                 clearTimeout(timeoutCarregamento);
-
                 numeroDiscreto.innerText = proxFoto.numeroFila ? `#${proxFoto.numeroFila}` : "";
                 numeroDiscreto.style.opacity = proxFoto.numeroFila ? 1 : 0;
-
                 const entra = (slotAtual === 'A') ? fotoB : fotoA;
                 const sai = (slotAtual === 'A') ? fotoA : (slotAtual === 'B' ? fotoB : null);
-
                 entra.classList.remove('foto-ativa', 'foto-saindo');
                 entra.src = urlAtual;
                 void entra.offsetWidth;
                 entra.classList.add('foto-ativa');
-
                 if (sai) {
                     sai.classList.remove('foto-ativa');
                     sai.classList.add('foto-saindo');
@@ -868,12 +905,10 @@
                         }
                     }, 950);
                 }
-
                 slotAtual = (entra === fotoA) ? 'A' : 'B';
                 contadorCicloMosaico++;
                 agendarProximoPasso(tempoExibicao, 'foto');
             };
-
             imgPreload.onerror = () => {
                 if (finalizou) return;
                 finalizou = true;
@@ -884,9 +919,8 @@
                     timerLoop = setTimeout(rodarProximaFoto, 1500);
                 }
             };
-
             imgPreload.src = urlAtual;
         }
-    </script>
+</script>
 </body>
 </html>
