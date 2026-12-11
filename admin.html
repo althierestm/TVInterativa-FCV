@@ -10,15 +10,19 @@
     <link rel="icon" href="logo%20icon%20TV%20do%20Ponto%20FCV.png" type="image/png">
     <link rel="apple-touch-icon" href="logo%20icon%20TV%20do%20Ponto%20FCV.png">
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js">
+
+</script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js">
+
+</script>
     <script>
         if ('caches' in window) {
             caches.keys().then(function(names) {
                 for (let name of names) caches.delete(name);
             });
         }
-    </script>
+</script>
     <style>
         body { font-family: 'Montserrat', sans-serif; background-color: #2c3e50; color: white; padding: 15px; text-align: center; margin: 0; transition: background-color 0.5s; }
         
@@ -77,6 +81,12 @@
         .controle-tempo-box label { display: block; font-size: 12px; color: #f1c40f; font-weight: 700; margin-bottom: 6px; }
         .controle-moderacao-box { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.2); padding: 10px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08); }
         .controle-moderacao-box span { font-size: 12px; font-weight: 600; color: #ecf0f1; }
+        .painel-video-loop-festa { width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; padding-top: 12px; border-top: 1px dashed rgba(255,255,255,0.14); }
+        .video-loop-info { flex: 1; min-width: 210px; }
+        .video-loop-info label { display: block; font-size: 12px; color: #f1c40f; font-weight: 700; margin-bottom: 3px; }
+        .video-loop-info span { display: block; font-size: 10px; color: #bdc3c7; }
+        .video-loop-controles { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .video-loop-controles select { padding: 9px 12px; border-radius: 6px; background: #1a1a2e; color: white; border: 1px solid #0f3460; font-family: 'Montserrat', sans-serif; font-size: 12px; cursor: pointer; outline: none; }
 
         .upload-row { display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; width: 100%; text-align: left; }
         .upload-row label { font-size: 12px; color: #bdc3c7; font-weight: 600; }
@@ -233,11 +243,9 @@
     <script>
         let adminAtivo = false;
         let tipoPainel = 'normal';
-
         function verificarLogin() {
             const user = document.getElementById('loginUser').value.trim();
             const pass = document.getElementById('loginPass').value.trim();
-            
             if (user.toLowerCase() === "marketing" && pass === "@tvcorredor#") {
                 localStorage.setItem('fcv_admin_auth', 'normal');
                 carregarInterface('normal');
@@ -248,18 +256,15 @@
                 alert("Usuário ou senha incorretos.");
             }
         }
-
         function fazerLogout() {
             localStorage.removeItem('fcv_admin_auth');
             window.location.reload();
         }
-
         function carregarInterface(tipo) {
             tipoPainel = tipo;
             adminAtivo = true;
             document.getElementById('loginOverlay').style.display = 'none';
             document.getElementById('painelPrincipal').style.display = 'block';
-            
             if (tipo === 'festa') {
                 document.body.classList.add('tema-festa');
                 document.getElementById('secaoNormal').classList.remove('ativa');
@@ -276,48 +281,41 @@
                 window.iniciarBancoNormal();
             }
         }
-
         document.addEventListener('DOMContentLoaded', () => {
             const auth = localStorage.getItem('fcv_admin_auth');
             if (auth === 'normal' || auth === 'festa') {
                 carregarInterface(auth);
             }
-
             document.getElementById('btnAccordionRanking').addEventListener('click', function() {
                 const content = document.getElementById('rankingSetores');
                 const svg = this.querySelector('svg');
                 content.classList.toggle('active');
                 if (content.classList.contains('active')) { svg.style.transform = 'rotate(180deg)'; } else { svg.style.transform = 'rotate(0deg)'; }
             });
-
             document.getElementById('btnAccordionGaleria').addEventListener('click', function() {
                 const content = document.getElementById('containerGaleria');
                 const svg = this.querySelectorAll('svg')[1];
                 content.classList.toggle('active');
                 if (content.classList.contains('active')) { svg.style.transform = 'rotate(180deg)'; } else { svg.style.transform = 'rotate(0deg)'; }
             });
-            
             document.getElementById('btnAccordionLixeiraNormal').addEventListener('click', function() {
                 const content = document.getElementById('containerLixeiraNormal');
                 const svg = this.querySelectorAll('svg')[1];
                 content.classList.toggle('active');
                 if (content.classList.contains('active')) { svg.style.transform = 'rotate(180deg)'; } else { svg.style.transform = 'rotate(0deg)'; }
             });
-
             document.getElementById('btnAccordionRankingFesta').addEventListener('click', function() {
                 const content = document.getElementById('rankingSetoresFesta');
                 const svg = this.querySelector('svg');
                 content.classList.toggle('active');
                 if (content.classList.contains('active')) { svg.style.transform = 'rotate(180deg)'; } else { svg.style.transform = 'rotate(0deg)'; }
             });
-            
             document.getElementById('btnAccordionLixeiraFesta').addEventListener('click', function() {
                 const content = document.getElementById('containerLixeiraFesta');
                 const svg = this.querySelectorAll('svg')[1];
                 content.classList.toggle('active');
                 if (content.classList.contains('active')) { svg.style.transform = 'rotate(180deg)'; } else { svg.style.transform = 'rotate(0deg)'; }
             });
-
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
                     fecharModal();
@@ -326,7 +324,6 @@
                 }
             });
         });
-
         function abrirModal(url, isVideo = false) { 
             const img = document.getElementById('modalImg');
             const vid = document.getElementById('modalVid');
@@ -355,7 +352,7 @@
                 setTimeout(() => { btn.innerText = original; }, 1500);
             });
         }
-    </script>
+</script>
 </head>
 <body>
     <div id="loginOverlay">
@@ -458,6 +455,22 @@
                         <input type="checkbox" id="chkModeracaoFesta" checked>
                         <span class="slider"></span>
                     </label>
+                </div>
+                <div class="painel-video-loop-festa">
+                    <div class="video-loop-info">
+                        <label>Vídeo Especial em Loop (Pausa Fotos)</label>
+                        <span>Ao ativar, o telão pausa onde parou e roda o vídeo escolhido em loop até desligar.</span>
+                    </div>
+                    <div class="video-loop-controles">
+                        <select id="selectVideoLoopFesta">
+                            <option value="logos" selected>Logos FCV</option>
+                            <option value="institucional">Institucional FCV</option>
+                        </select>
+                        <label class="ios-switch ios-switch-sm" title="Ativar/Desativar Vídeo em Loop">
+                            <input type="checkbox" id="chkVideoLoopFesta">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
                 </div>
             </div>
 
@@ -775,7 +788,6 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
         import { getFirestore, collection, query, where, onSnapshot, doc, updateDoc, deleteDoc, addDoc, setDoc, serverTimestamp, runTransaction, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
-
         const firebaseConfig = {
             apiKey: "AIzaSyB8ZK0jSY-1E9y90TLfznxi9PI8mf_bJuc",
             authDomain: "festadafirmafcv.firebaseapp.com",
@@ -789,14 +801,13 @@
         const IMGBB_API_KEY = "a8b17799405822068a6389791f779472"; 
         const WORKER_UPLOAD_URL = "https://tvfcv-upload.althierestm.workers.dev";
         const URL_MASCARA_SEM_QR = "https://raw.githubusercontent.com/althierestm/TVInterativa-FCV/main/IMG%20Tardezinha/Mascara%20Tardezinha%20sem%20qr%20code.png";
-        
+        const URL_VIDEO_LOGOS_FCV = "https://pub-01945466731b49d39a7c45a5d9177a1c.r2.dev/videos/1797014674214-Logos_FCV_2026_-_Tel_o_Anima__o_-_2026.mp4";
+        const URL_VIDEO_INSTITUCIONAL_FCV = "https://pub-01945466731b49d39a7c45a5d9177a1c.r2.dev/videos/1797014589977-50mb_-_tel_o_-_Institucional_-_Tardezinha_da_FCV.mp4";
         let inscricoesGlobais = [];
-
         function limparInscricoes() {
             inscricoesGlobais.forEach(unsub => unsub());
             inscricoesGlobais = [];
         }
-
         function escapeHtml(valor) {
             if (valor === null || valor === undefined) return "";
             return String(valor)
@@ -806,14 +817,12 @@
                 .replace(/"/g, "&quot;")
                 .replace(/'/g, "&#39;");
         }
-
         function formatarInstagram(valor) {
             if (!valor) return "";
             const limpo = String(valor).trim().replace(/^@+/, "").trim();
             if (!limpo) return "";
             return `@${limpo}`;
         }
-
         function extrairInstagramDados(dados) {
             if (!dados) return "";
             return formatarInstagram(
@@ -824,7 +833,6 @@
                 ""
             );
         }
-
         function formatarIdentificacao(dados) {
             const mat = dados.matricula ? String(dados.matricula).trim() : "";
             const cpf = dados.cpf ? String(dados.cpf).trim() : "";
@@ -833,7 +841,6 @@
             if (cpf) return `CPF ${cpf}`;
             return dados.tipo_participante === "acompanhante" ? "Acompanhante" : "Colaborador";
         }
-
         function normalizarChaveTexto(txt) {
             return String(txt || "")
                 .trim()
@@ -843,7 +850,6 @@
                 .replace(/[^a-z0-9\s]/g, "")
                 .replace(/\s+/g, " ");
         }
-
         function extrairTimestampMs(dados) {
             const bruto = dados.timestamp || dados.data_envio || dados.criado_em || dados.createdAt || dados.dataHora;
             if (!bruto) return 0;
@@ -856,7 +862,6 @@
             }
             return 0;
         }
-
         function parsearCsvLinha(linha, separador) {
             const campos = [];
             let atual = "";
@@ -880,18 +885,15 @@
             campos.push(atual.trim());
             return campos;
         }
-
         function parsearCsvConvidados(textoCsv) {
             const limpo = String(textoCsv || "").replace(/^\uFEFF/, "").trim();
             if (!limpo) return [];
             const linhas = limpo.split(/\r?\n/).filter(l => l.trim() !== "");
             if (linhas.length === 0) return [];
-
             const primeiraLinha = linhas[0];
             const sep = (primeiraLinha.split(";").length - 1) >= (primeiraLinha.split(",").length - 1) ? ";" : ",";
             const colunas = parsearCsvLinha(primeiraLinha, sep);
             const colNorm = colunas.map(c => normalizarChaveTexto(c));
-
             const acharIndice = (nomesPossiveis, fallbackIdx) => {
                 for (const alvo of nomesPossiveis) {
                     const idx = colNorm.findIndex(k => k === alvo || k.includes(alvo));
@@ -899,23 +901,19 @@
                 }
                 return fallbackIdx;
             };
-
             const temCabecalho = colNorm.some(k =>
                 k.includes("nome") || k.includes("colaborador") || k.includes("convidado") ||
                 k.includes("matricula") || k.includes("cpf") || k.includes("setor") ||
                 k.includes("acompanhante") || k.includes("instagram") || k.includes("arroba") || k.includes("ig")
             );
-
             const idxNome = acharIndice(["nome", "colaborador", "convidado", "funcionario", "participante"], 0);
             const idxMatricula = acharIndice(["matricula", "mat", "registro", "id"], 1);
             const idxCpf = acharIndice(["cpf", "documento"], 2);
             const idxSetor = acharIndice(["setor", "departamento", "area", "unidade"], 3);
             const idxAcompanhante = acharIndice(["acompanhante", "conjuge", "convidado_extra", "parceiro", "acompanhante_nome"], 4);
             const idxInstagram = acharIndice(["instagram", "arroba", "ig", "rede_social", "social"], -1);
-
             const inicioDados = temCabecalho ? 1 : 0;
             const registros = [];
-
             for (let i = inicioDados; i < linhas.length; i++) {
                 const cols = parsearCsvLinha(linhas[i], sep);
                 const nome = (cols[idxNome] || "").trim();
@@ -924,9 +922,7 @@
                 const setor = (cols[idxSetor] || "").trim();
                 const acompanhante = (cols[idxAcompanhante] || "").trim();
                 const instagram = idxInstagram !== -1 ? formatarInstagram(cols[idxInstagram] || "") : "";
-
                 if (!nome && !matricula && !cpf) continue;
-
                 registros.push({
                     nome: nome || "Convidado sem nome",
                     matricula,
@@ -938,10 +934,8 @@
                     atualizado_em: serverTimestamp()
                 });
             }
-
             return registros;
         }
-
         async function sincronizarContadorServidor(colecaoAlvo, fotosListas) {
             let maiorFila = 0;
             fotosListas.forEach(lista => {
@@ -951,7 +945,6 @@
                 });
             });
             if (maiorFila <= 0) return;
-
             const contadorRef = doc(db, "contadores_fila", colecaoAlvo);
             try {
                 await runTransaction(db, async (transaction) => {
@@ -968,7 +961,6 @@
                 console.error(e);
             }
         }
-
         function formatarDataHoraFesta(dados) {
             const bruto = dados.timestamp || dados.data_envio || dados.criado_em || dados.createdAt || dados.dataHora;
             if (!bruto) return "Não registrado";
@@ -990,7 +982,6 @@
                 hour: "2-digit", minute: "2-digit", second: "2-digit"
             });
         }
-
         function extrairMarcadosFesta(dados) {
             const resultado = [];
             if (typeof dados.quem_na_foto === "string" && dados.quem_na_foto.trim() !== "") {
@@ -1001,7 +992,6 @@
                     }
                 });
             }
-
             const candidatos = [
                 dados.marcados,
                 dados.pessoas_marcadas,
@@ -1035,7 +1025,6 @@
                     });
                 }
             }
-
             const unicos = [];
             const vistos = new Set();
             resultado.forEach(item => {
@@ -1047,7 +1036,6 @@
             });
             return unicos;
         }
-
         window.iniciarBancoFesta = function() {
             limparInscricoes();
             const listaPendentesFesta = document.getElementById('listaPendentesFesta');
@@ -1057,7 +1045,24 @@
             const selectTempoMosaico = document.getElementById('selectTempoMosaico');
             const chkModeracaoFesta = document.getElementById('chkModeracaoFesta');
             const chkMascaraSemQr = document.getElementById('chkMascaraSemQr');
+            const selectVideoLoopFesta = document.getElementById('selectVideoLoopFesta');
+            const chkVideoLoopFesta = document.getElementById('chkVideoLoopFesta');
 
+            function obterUrlVideoFesta(modo) {
+                return modo === 'institucional' ? URL_VIDEO_INSTITUCIONAL_FCV : URL_VIDEO_LOGOS_FCV;
+            }
+
+            async function salvarEstadoVideoLoopFesta() {
+                const ativo = chkVideoLoopFesta.checked;
+                const modo = selectVideoLoopFesta.value === 'institucional' ? 'institucional' : 'logos';
+                const urlVideo = obterUrlVideoFesta(modo);
+                await setDoc(doc(db, "config_festa", "visual"), {
+                    video_loop_ativo: ativo,
+                    video_loop_modo: modo,
+                    video_loop_url: urlVideo,
+                    video_loop_atualizado_em: Date.now()
+                }, { merge: true });
+            }
             let bloqueioAprovacaoFesta = false;
             let qtdPendentesFesta = 0; let qtdAprovadasFesta = 0;
             let fotosFestaPendentes = []; let fotosFestaAprovadas = []; let fotosFestaExcluidas = [];
@@ -1067,7 +1072,6 @@
             let participantesPorChaveFesta = {};
             let modoGraficoFesta = 'envios';
             let graficoSetoresInstance = null;
-
             function atualizarContadoresFesta() {
                 document.getElementById('lblTotalFesta').innerText = qtdPendentesFesta + qtdAprovadasFesta;
                 document.getElementById('lblPendentesFesta').innerText = qtdPendentesFesta;
@@ -1075,7 +1079,6 @@
                 document.getElementById('countPendentesFesta').innerText = qtdPendentesFesta;
                 document.getElementById('countAprovadasFesta').innerText = qtdAprovadasFesta;
             }
-
             function atualizarVisualBotoesAprovarFesta() {
                 const botoesAprovar = document.querySelectorAll('#listaPendentesFesta .btn-aprovar');
                 botoesAprovar.forEach(btn => {
@@ -1086,7 +1089,6 @@
                     }
                 });
             }
-
             function calcularRankingFesta() {
                 let contagem = {};
                 const todasAsFotos = [...fotosFestaPendentes, ...fotosFestaAprovadas];
@@ -1104,14 +1106,12 @@
                 ranking.forEach(item => { html += `<span class="badge-setor">${escapeHtml(item.label)} <b>${item.count}</b></span>`; });
                 divRanking.innerHTML = html;
             }
-
             function consolidarParticipantesFesta() {
                 const todasAsFotos = [...fotosFestaPendentes, ...fotosFestaAprovadas];
                 const mapa = {};
                 const indiceCsvPorNome = {};
                 const indiceCsvPorMatricula = {};
                 const indiceCsvPorCpf = {};
-
                 listaCsvFesta.forEach(item => {
                     const nKey = normalizarChaveTexto(item.nome);
                     const mKey = normalizarChaveTexto(item.matricula);
@@ -1120,7 +1120,6 @@
                     if (mKey) indiceCsvPorMatricula[mKey] = item;
                     if (cKey) indiceCsvPorCpf[cKey] = item;
                 });
-
                 const enriquecerComCsv = (pessoa) => {
                     const refCsv =
                         indiceCsvPorMatricula[normalizarChaveTexto(pessoa.matricula)] ||
@@ -1139,14 +1138,12 @@
                         if (!pessoa.instagram && igCsv) pessoa.instagram = igCsv;
                     }
                 };
-
                 const obterOuCriarPessoa = (nome, matricula, cpf, setor, acompanhante, instagram, tipo, daCsv = false) => {
                     const matLimpa = String(matricula || "").trim();
                     const cpfLimpo = String(cpf || "").trim();
                     const igLimpo = formatarInstagram(instagram);
                     const nomeNorm = normalizarChaveTexto(nome);
                     const chave = `nome_${nomeNorm || normalizarChaveTexto(matLimpa) || normalizarChaveTexto(cpfLimpo) || "sem_nome"}`;
-
                     if (!mapa[chave]) {
                         mapa[chave] = {
                             chave: chave,
@@ -1177,13 +1174,10 @@
                     enriquecerComCsv(mapa[chave]);
                     return mapa[chave];
                 };
-
                 listaCsvFesta.forEach(item => {
                     obterOuCriarPessoa(item.nome, item.matricula, item.cpf, item.setor, item.acompanhante, extrairInstagramDados(item), "colaborador", true);
                 });
-
                 let totalMarcacoes = 0;
-
                 todasAsFotos.forEach(foto => {
                     const marcados = extrairMarcadosFesta(foto);
                     const remetente = obterOuCriarPessoa(
@@ -1201,7 +1195,6 @@
                         ...foto,
                         marcadosLista: marcados
                     });
-
                     marcados.forEach(m => {
                         totalMarcacoes++;
                         const pessoaMarcada = obterOuCriarPessoa(m.nome, m.matricula, m.cpf, m.setor, m.acompanhante, m.instagram, m.tipo, false);
@@ -1211,9 +1204,7 @@
                         });
                     });
                 });
-
                 Object.values(mapa).forEach(enriquecerComCsv);
-
                 participantesPorChaveFesta = mapa;
                 participantesConsolidadosFesta = Object.values(mapa).sort((a, b) => {
                     const totalA = a.fotosEnviadas.length + a.fotosOndeFoiMarcado.length;
@@ -1222,33 +1213,27 @@
                     if (b.fotosEnviadas.length !== a.fotosEnviadas.length) return b.fotosEnviadas.length - a.fotosEnviadas.length;
                     return a.nome.localeCompare(b.nome, 'pt-BR');
                 });
-
                 const setoresSet = new Set();
                 participantesConsolidadosFesta.forEach(p => {
                     if (p.setor && p.setor.trim() !== "") setoresSet.add(p.setor.trim());
                 });
-
                 document.getElementById('kpiFotosValidasFesta').innerText = todasAsFotos.length;
                 document.getElementById('kpiParticipantesUnicosFesta').innerText = participantesConsolidadosFesta.length;
                 document.getElementById('kpiTotalMarcacoesFesta').innerText = totalMarcacoes;
                 document.getElementById('kpiSetoresAtivosFesta').innerText = setoresSet.size;
-
                 atualizarSelectSetoresFesta();
                 renderizarGraficoSetoresFesta();
                 renderizarTabelaParticipantesFesta();
             }
-
             function atualizarSelectSetoresFesta() {
                 const select = document.getElementById('filtroSetorParticipanteFesta');
                 const valorAtual = select.value;
                 const setoresMap = {};
-
                 participantesConsolidadosFesta.forEach(p => {
                     const label = p.setor && p.setor.trim() !== "" ? p.setor.trim() : "Não Informado";
                     const norm = normalizarChaveTexto(label);
                     if (!setoresMap[norm]) setoresMap[norm] = label;
                 });
-
                 const opcoes = Object.entries(setoresMap).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'));
                 let html = `<option value="todos">Todos os Setores</option>`;
                 opcoes.forEach(([norm, label]) => {
@@ -1259,10 +1244,8 @@
                     select.value = valorAtual;
                 }
             }
-
             function renderizarGraficoSetoresFesta() {
                 const contagem = {};
-
                 if (modoGraficoFesta === 'envios') {
                     const todasAsFotos = [...fotosFestaPendentes, ...fotosFestaAprovadas];
                     todasAsFotos.forEach(foto => {
@@ -1280,14 +1263,11 @@
                         contagem[norm].count += engajamento;
                     });
                 }
-
                 const topSetores = Object.values(contagem)
                     .sort((a, b) => b.count - a.count)
                     .slice(0, 10);
-
                 const wrapper = document.getElementById('wrapperGraficoSetoresFesta');
                 let canvas = document.getElementById('canvasGraficoSetoresFesta');
-
                 if (topSetores.length === 0) {
                     if (graficoSetoresInstance) {
                         graficoSetoresInstance.destroy();
@@ -1296,12 +1276,10 @@
                     wrapper.innerHTML = `<div style="display:flex; align-items:center; justify-content:center; height:180px; color:#7f8c8d; font-size:12px;">Nenhuma participação registrada ainda para gerar o gráfico.</div>`;
                     return;
                 }
-
                 if (!canvas) {
                     wrapper.innerHTML = `<canvas id="canvasGraficoSetoresFesta"></canvas>`;
                     canvas = document.getElementById('canvasGraficoSetoresFesta');
                 }
-
                 const labels = topSetores.map(s => s.label);
                 const valores = topSetores.map(s => s.count);
                 const tituloDataset = modoGraficoFesta === 'envios' ? 'Fotos Enviadas' : 'Total de Participações (Envios + Marcados)';
@@ -1309,7 +1287,6 @@
                     '#2ecc71', '#1abc9c', '#3498db', '#f1c40f', '#e67e22',
                     '#e94560', '#9b59b6', '#16a085', '#2980b9', '#f39c12'
                 ];
-
                 if (typeof window.Chart !== 'undefined') {
                     if (graficoSetoresInstance) {
                         graficoSetoresInstance.data.labels = labels;
@@ -1360,26 +1337,21 @@
                     }
                 }
             }
-
             function renderizarTabelaParticipantesFesta() {
                 const tbody = document.getElementById('tbodyParticipantesFesta');
                 const termo = normalizarChaveTexto(document.getElementById('buscaParticipanteFesta').value);
                 const filtroTipo = document.getElementById('filtroTipoParticipanteFesta').value;
                 const filtroSetor = document.getElementById('filtroSetorParticipanteFesta').value;
-
                 const filtrados = participantesConsolidadosFesta.filter(p => {
                     const enviadas = p.fotosEnviadas.length;
                     const marcada = p.fotosOndeFoiMarcado.length;
                     const marcouAlguem = p.fotosEnviadas.some(f => f.marcadosLista && f.marcadosLista.length > 0);
-
                     if (filtroTipo === 'enviou' && enviadas === 0) return false;
                     if (filtroTipo === 'apenas_marcado' && (enviadas > 0 || marcada === 0)) return false;
                     if (filtroTipo === 'marcou' && !marcouAlguem) return false;
                     if (filtroTipo === 'lista_csv' && !p.daListaCsv) return false;
-
                     const setorLabel = p.setor && p.setor.trim() !== "" ? p.setor.trim() : "Não Informado";
                     if (filtroSetor !== 'todos' && normalizarChaveTexto(setorLabel) !== filtroSetor) return false;
-
                     if (termo) {
                         const ipsStr = Array.from(p.ips).join(" ");
                         const alvo = normalizarChaveTexto(`${p.nome} ${p.matricula} ${p.cpf} ${p.tipo} ${setorLabel} ${p.acompanhante} ${p.instagram} ${ipsStr}`);
@@ -1387,18 +1359,15 @@
                     }
                     return true;
                 });
-
                 if (filtrados.length === 0) {
                     tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#7f8c8d; padding:16px;">Nenhum participante encontrado com os filtros atuais.</td></tr>`;
                     return;
                 }
-
                 let html = "";
                 filtrados.forEach(p => {
                     const idFmt = formatarIdentificacao(p);
                     const setorFmt = p.setor && p.setor.trim() !== "" ? p.setor.trim() : "Não informado";
                     const acompFmt = p.acompanhante && p.acompanhante.trim() !== "" ? p.acompanhante.trim() : "-";
-
                     html += `
                         <tr>
                             <td><strong>${escapeHtml(p.nome)}</strong></td>
@@ -1413,41 +1382,33 @@
                 });
                 tbody.innerHTML = html;
             }
-
             window.alternarModoGraficoFesta = function(modo) {
                 modoGraficoFesta = modo;
                 document.getElementById('btnModoGraficoEnvios').classList.toggle('ativo', modo === 'envios');
                 document.getElementById('btnModoGraficoTotal').classList.toggle('ativo', modo === 'total');
                 renderizarGraficoSetoresFesta();
             };
-
             document.getElementById('buscaParticipanteFesta').oninput = renderizarTabelaParticipantesFesta;
             document.getElementById('filtroTipoParticipanteFesta').onchange = renderizarTabelaParticipantesFesta;
             document.getElementById('filtroSetorParticipanteFesta').onchange = renderizarTabelaParticipantesFesta;
-
             document.getElementById('btnImportarCsvFesta').onclick = async () => {
                 const inputFile = document.getElementById('inputCsvConvidadosFesta');
                 const btn = document.getElementById('btnImportarCsvFesta');
                 const lbl = document.getElementById('lblStatusCsvFesta');
                 const modo = document.querySelector('input[name="modoCsvFesta"]:checked').value;
-
                 if (!inputFile.files || !inputFile.files[0]) {
                     return alert("Selecione um arquivo CSV primeiro.");
                 }
-
                 btn.disabled = true;
                 btn.innerText = "Processando...";
                 lbl.style.display = "none";
-
                 try {
                     const texto = await inputFile.files[0].text();
                     const registros = parsearCsvConvidados(texto);
                     if (registros.length === 0) {
                         throw new Error("Nenhum registro válido encontrado no CSV.");
                     }
-
                     const colRef = collection(db, "convidados_festa");
-
                     if (modo === "substituir") {
                         const snapAntigos = await getDocs(colRef);
                         const docsAntigos = snapAntigos.docs;
@@ -1457,7 +1418,6 @@
                             await batch.commit();
                         }
                     }
-
                     for (let i = 0; i < registros.length; i += 400) {
                         const batch = writeBatch(db);
                         registros.slice(i, i + 400).forEach(item => {
@@ -1466,7 +1426,6 @@
                         });
                         await batch.commit();
                     }
-
                     inputFile.value = "";
                     lbl.innerText = `${registros.length} registro(s) salvos (${modo === "substituir" ? "lista substituída" : "incluídos na lista"}).`;
                     lbl.style.display = "block";
@@ -1478,7 +1437,6 @@
                     btn.innerText = "Processar e Salvar CSV";
                 }
             };
-
             document.getElementById('btnExportarCsvFesta').onclick = () => {
                 if (participantesConsolidadosFesta.length === 0) {
                     return alert("Nenhum participante registrado para exportar.");
@@ -1516,11 +1474,9 @@
                 document.body.removeChild(a);
                 URL.revokeObjectURL(url);
             };
-
             window.abrirFichaFotoFesta = function(id) {
                 const dados = fotosPorIdFesta[id];
                 if (!dados) return alert("Dados da foto não encontrados.");
-
                 const marcados = extrairMarcadosFesta(dados);
                 const matFmt = dados.matricula ? String(dados.matricula).trim() : "Não informado";
                 const cpfFmt = dados.cpf ? String(dados.cpf).trim() : "Não informado";
@@ -1532,7 +1488,6 @@
                 const dataHoraFmt = formatarDataHoraFesta(dados);
                 const statusLabel = dados.status === 'aprovado' ? 'No Telão (Aprovada)' : (dados.status === 'excluido' ? 'Na Lixeira' : 'Aguardando Aprovação');
                 const statusCor = dados.status === 'aprovado' ? '#2ecc71' : (dados.status === 'excluido' ? '#e74c3c' : '#f1c40f');
-
                 let htmlMarcados = "";
                 if (marcados.length === 0) {
                     htmlMarcados = `<div style="background:#1a1a2e; border:1px dashed rgba(255,255,255,0.12); padding:10px; border-radius:6px; font-size:11px; color:#7f8c8d;">Nenhuma pessoa marcada nesta foto.</div>`;
@@ -1547,7 +1502,6 @@
                     });
                     htmlMarcados += `</div>`;
                 }
-
                 document.getElementById('tituloFichaColaborador').innerText = "Ficha do Envio e Participante";
                 document.getElementById('conteudoFichaColaborador').innerHTML = `
                     <div class="ficha-midia-row">
@@ -1559,7 +1513,6 @@
                             <p>Status: <strong style="color:${statusCor};">${statusLabel}</strong></p>
                         </div>
                     </div>
-
                     <div class="ficha-grid-dados">
                         <div class="ficha-campo">
                             <label>Matrícula</label>
@@ -1598,28 +1551,23 @@
                             <div class="ficha-campo-valor"><span>${escapeHtml(dataHoraFmt)}</span></div>
                         </div>
                     </div>
-
                     <div class="ficha-secao-titulo">
                         <span>Quem ele marcou na foto</span>
                         <span style="color:#1abc9c;">${marcados.length} marcado(s)</span>
                     </div>
                     ${htmlMarcados}
                 `;
-
                 document.getElementById('modalFichaColaborador').style.display = 'flex';
             };
-
             window.abrirFichaPorColaborador = function(chave) {
                 const p = participantesPorChaveFesta[chave];
                 if (!p) return alert("Ficha do participante não encontrada.");
-
                 const matFmt = p.matricula ? String(p.matricula).trim() : "Não informado";
                 const cpfFmt = p.cpf ? String(p.cpf).trim() : "Não informado";
                 const acompFmt = p.acompanhante ? String(p.acompanhante).trim() : "Não informado";
                 const igFmt = p.instagram ? formatarInstagram(p.instagram) : "Não informado";
                 const setorFmt = p.setor && p.setor.trim() !== "" ? p.setor.trim() : "Não informado";
                 const ipsFmt = Array.from(p.ips).join(", ") || "Não registrado";
-
                 let htmlEnviadas = "";
                 if (p.fotosEnviadas.length === 0) {
                     htmlEnviadas = `<div style="background:#1a1a2e; border:1px dashed rgba(255,255,255,0.12); padding:9px; border-radius:6px; font-size:11px; color:#7f8c8d;">Não enviou foto própria (participou sendo marcado).</div>`;
@@ -1639,7 +1587,6 @@
                     });
                     htmlEnviadas += `</div>`;
                 }
-
                 let htmlMarcadoEm = "";
                 if (p.fotosOndeFoiMarcado.length === 0) {
                     htmlMarcadoEm = `<div style="background:#1a1a2e; border:1px dashed rgba(255,255,255,0.12); padding:9px; border-radius:6px; font-size:11px; color:#7f8c8d;">Não foi marcado em fotos de outros participantes.</div>`;
@@ -1657,7 +1604,6 @@
                     });
                     htmlMarcadoEm += `</div>`;
                 }
-
                 document.getElementById('tituloFichaColaborador').innerText = "Histórico do Participante";
                 document.getElementById('conteudoFichaColaborador').innerHTML = `
                     <div class="ficha-grid-dados">
@@ -1697,32 +1643,26 @@
                             <div class="ficha-campo-valor"><span>${escapeHtml(ipsFmt)}</span></div>
                         </div>
                     </div>
-
                     <div class="ficha-secao-titulo">
                         <span>Fotos Enviadas por Ele(a)</span>
                         <span style="color:#2ecc71;">${p.fotosEnviadas.length}</span>
                     </div>
                     ${htmlEnviadas}
-
                     <div class="ficha-secao-titulo">
                         <span>Fotos Onde Foi Marcado(a)</span>
                         <span style="color:#5dade2;">${p.fotosOndeFoiMarcado.length}</span>
                     </div>
                     ${htmlMarcadoEm}
                 `;
-
                 document.getElementById('modalFichaColaborador').style.display = 'flex';
             };
-
             const unsubModeracao = onSnapshot(doc(db, "config_festa", "moderacao"), (docSnap) => {
                 if(docSnap.exists()) chkModeracaoFesta.checked = docSnap.data().ativa !== false;
                 else chkModeracaoFesta.checked = true;
             });
-
             chkModeracaoFesta.onchange = async (e) => {
                 await setDoc(doc(db, "config_festa", "moderacao"), { ativa: e.target.checked }, { merge: true });
             };
-
             chkMascaraSemQr.onchange = async (e) => {
                 const ativaSemQr = e.target.checked;
                 await setDoc(doc(db, "config_festa", "visual"), {
@@ -1731,7 +1671,6 @@
                     url_mascara_ativa: ativaSemQr ? URL_MASCARA_SEM_QR : ""
                 }, { merge: true });
             };
-
             const unsubTextos = onSnapshot(doc(db, "config_festa", "textos"), (docSnap) => {
                 if(docSnap.exists()){
                     const d = docSnap.data();
@@ -1742,6 +1681,18 @@
                     document.getElementById('chkExibirRamal').checked = d.exibir_ramal !== false;
                 }
             });
+            chkVideoLoopFesta.onchange = salvarEstadoVideoLoopFesta;
+            selectVideoLoopFesta.onchange = async () => {
+                if (chkVideoLoopFesta.checked) {
+                    await salvarEstadoVideoLoopFesta();
+                } else {
+                    const modo = selectVideoLoopFesta.value === 'institucional' ? 'institucional' : 'logos';
+                    await setDoc(doc(db, "config_festa", "visual"), {
+                        video_loop_modo: modo,
+                        video_loop_url: obterUrlVideoFesta(modo)
+                    }, { merge: true });
+                }
+            };
 
             const unsubTempo = onSnapshot(doc(db, "config_festa", "visual"), (docSnap) => {
                 if (docSnap.exists()) {
@@ -1749,17 +1700,18 @@
                     if (d.tempo_exibicao) selectTempoFesta.value = d.tempo_exibicao;
                     if (d.tempo_mosaico) selectTempoMosaico.value = d.tempo_mosaico;
                     chkMascaraSemQr.checked = d.mascara_sem_qr === true;
+                    chkVideoLoopFesta.checked = d.video_loop_ativo === true;
+                    if (d.video_loop_modo === 'institucional' || d.video_loop_modo === 'logos') {
+                        selectVideoLoopFesta.value = d.video_loop_modo;
+                    }
                 }
             });
-
             selectTempoFesta.onchange = async (e) => {
                 await setDoc(doc(db, "config_festa", "visual"), { tempo_exibicao: parseInt(e.target.value) }, { merge: true });
             };
-
             selectTempoMosaico.onchange = async (e) => {
                 await setDoc(doc(db, "config_festa", "visual"), { tempo_mosaico: parseInt(e.target.value) }, { merge: true });
             };
-
             document.getElementById('btnSalvarTextosFesta').onclick = async () => {
                 const btn = document.getElementById('btnSalvarTextosFesta');
                 btn.innerText = "Salvando...";
@@ -1775,7 +1727,6 @@
                 lbl.style.display = 'block';
                 setTimeout(() => lbl.style.display = 'none', 3000);
             };
-
             const unsubConvidadosCsv = onSnapshot(collection(db, "convidados_festa"), (snapshot) => {
                 listaCsvFesta = [];
                 snapshot.forEach(docSnap => {
@@ -1783,7 +1734,6 @@
                 });
                 consolidarParticipantesFesta();
             });
-
             const renderizarCardFesta = (dados, id, statusCard) => {
                 fotosPorIdFesta[id] = { id, ...dados };
                 const urlImagem = dados.url_thumb || dados.url_imagem;
@@ -1797,7 +1747,6 @@
                 const badgeMarcadosHtml = marcados.length > 0
                     ? `<div class="badge-marcados-card" title="Marcou ${marcados.length} pessoa(s)">+${marcados.length} marc.</div>`
                     : "";
-                
                 let botoes = '';
                 if(statusCard === 'pendente') {
                     botoes = `
@@ -1815,7 +1764,6 @@
                         <button class="btn-dados" onclick="abrirFichaFotoFesta('${escapeHtml(id)}')">Dados</button>
                         <button class="btn-restaurar" onclick="atualizarStatusFesta('${escapeHtml(id)}', 'pendente')">Restaurar</button>`;
                 }
-
                 const card = document.createElement('div'); card.className = 'card';
                 card.innerHTML = `
                     <div>
@@ -1830,10 +1778,8 @@
                     <div class="btn-group">${botoes}</div>`;
                 return card;
             };
-
             const unsub1 = onSnapshot(query(collection(db, "fotos_festa"), where("status", "==", "pendente")), (snapshot) => {
                 listaPendentesFesta.innerHTML = ""; qtdPendentesFesta = snapshot.size; atualizarContadoresFesta(); fotosFestaPendentes = [];
-
                 if (snapshot.empty) { listaPendentesFesta.innerHTML = "<p class='vazio'>Nenhuma foto pendente.</p>"; } else {
                     const array = [];
                     snapshot.forEach(docSnap => { let d = { id: docSnap.id, ...docSnap.data() }; array.push(d); fotosFestaPendentes.push(d); });
@@ -1845,7 +1791,6 @@
                 consolidarParticipantesFesta();
                 sincronizarContadorServidor("fotos_festa", [fotosFestaPendentes, fotosFestaAprovadas, fotosFestaExcluidas]);
             });
-
             const unsub2 = onSnapshot(query(collection(db, "fotos_festa"), where("status", "==", "aprovado")), (snapshot) => {
                 listaAprovadasFesta.innerHTML = ""; qtdAprovadasFesta = snapshot.size; atualizarContadoresFesta(); fotosFestaAprovadas = [];
                 if (snapshot.empty) { listaAprovadasFesta.innerHTML = "<p class='vazio'>Nenhuma foto na tela.</p>"; } else {
@@ -1858,7 +1803,6 @@
                 consolidarParticipantesFesta();
                 sincronizarContadorServidor("fotos_festa", [fotosFestaPendentes, fotosFestaAprovadas, fotosFestaExcluidas]);
             });
-            
             const unsubLixeiraFesta = onSnapshot(query(collection(db, "fotos_festa"), where("status", "==", "excluido")), (snapshot) => {
                 listaLixeiraFesta.innerHTML = "";
                 fotosFestaExcluidas = [];
@@ -1870,9 +1814,7 @@
                 }
                 sincronizarContadorServidor("fotos_festa", [fotosFestaPendentes, fotosFestaAprovadas, fotosFestaExcluidas]);
             });
-
             inscricoesGlobais.push(unsub1, unsub2, unsubLixeiraFesta, unsubTextos, unsubTempo, unsubModeracao, unsubConvidadosCsv);
-
             window.atualizarStatusFesta = async (id, status) => { 
                 if (status === 'aprovado' && bloqueioAprovacaoFesta) return; 
                 if (status === 'aprovado') {
@@ -1887,7 +1829,6 @@
             };
             window.excluirFotoFesta = async (id) => { if(confirm("Enviar para a lixeira?")) await updateDoc(doc(db, "fotos_festa", id), { status: "excluido" }); };
         };
-
         window.iniciarBancoNormal = function() {
             limparInscricoes();
             const listaPendentes = document.getElementById('listaPendentes');
@@ -1900,12 +1841,10 @@
             const toggleModoFestaApp = document.getElementById('toggleModoFestaApp');
             const selectTransicao = document.getElementById('selectTransicao');
             const selectClimaManual = document.getElementById('selectClimaManual');
-
             const un1 = onSnapshot(doc(db, "config_geral", "modo_app"), (docSnap) => {
                 if(docSnap.exists()) toggleModoFestaApp.checked = docSnap.data().evento_festa === true;
             });
             toggleModoFestaApp.onchange = async (e) => { await setDoc(doc(db, "config_geral", "modo_app"), { evento_festa: e.target.checked }, { merge: true }); };
-
             const un2 = onSnapshot(doc(db, "controle_tv", "status_clima"), (docSnap) => {
                 if(docSnap.exists()) {
                     toggleClima.checked = docSnap.data().mostrar_clima !== false;
@@ -1913,42 +1852,33 @@
                     selectClimaManual.value = docSnap.data().clima_manual || docSnap.data().modo_clima || 'auto';
                 }
             });
-
             selectClimaManual.onchange = async (e) => { await setDoc(doc(db, "controle_tv", "status_clima"), { clima_manual: e.target.value, modo_clima: e.target.value }, { merge: true }); };
-
             const un3 = onSnapshot(doc(db, "controle_tv", "status"), (docSnap) => {
                 if(docSnap.exists()) toggleFotos.checked = docSnap.data().mostrar_fotos;
             });
-
             const un4 = onSnapshot(doc(db, "controle_tv", "status_transicao"), (docSnap) => {
                 if(docSnap.exists() && docSnap.data().efeito) selectTransicao.value = docSnap.data().efeito;
             });
-
             const un5 = onSnapshot(doc(db, "controle_tv", "status_refeitorio"), (docSnap) => {
                 if(docSnap.exists() && docSnap.data().link_cardapio) document.getElementById('inputLinkCardapio').value = docSnap.data().link_cardapio;
             });
-
             document.getElementById('btnSalvarCardapio').onclick = async () => {
                 const link = document.getElementById('inputLinkCardapio').value.trim();
                 await setDoc(doc(db, "controle_tv", "status_refeitorio"), { link_cardapio: link, atualizado_em: Date.now() }, { merge: true });
                 alert("Link do cardápio atualizado na TV Refeitório!");
             };
-
             toggleClima.onchange = async (e) => { await setDoc(doc(db, "controle_tv", "status_clima"), { mostrar_clima: e.target.checked }, { merge: true }); };
             toggleClimaPonto2.onchange = async (e) => { await setDoc(doc(db, "controle_tv", "status_clima"), { mostrar_clima_ponto2: e.target.checked }, { merge: true }); };
             toggleFotos.onchange = async (e) => { await setDoc(doc(db, "controle_tv", "status"), { mostrar_fotos: e.target.checked }, { merge: true }); };
             selectTransicao.onchange = async (e) => { await setDoc(doc(db, "controle_tv", "status_transicao"), { efeito: e.target.value }, { merge: true }); };
-
             let bloqueioAprovacao = false;
             let qtdPendentes = 0; let qtdAprovadas = 0;
             let fotosGeralPendentes = []; let fotosGeralAprovadas = []; let fotosGeralExcluidas = [];
-
             function atualizarContadores() {
                 document.getElementById('lblTotal').innerText = qtdPendentes + qtdAprovadas;
                 document.getElementById('lblPendentes').innerText = qtdPendentes;
                 document.getElementById('lblAprovadas').innerText = qtdAprovadas;
             }
-
             function calcularRanking() {
                 let contagem = {};
                 const todasAsFotos = [...fotosGeralPendentes, ...fotosGeralAprovadas];
@@ -1966,7 +1896,6 @@
                 ranking.forEach(item => { html += `<span class="badge-setor">${escapeHtml(item.label)} <b>${item.count}</b></span>`; });
                 divRanking.innerHTML = html;
             }
-
             function atualizarVisualBotoesAprovar() {
                 const botoes = document.querySelectorAll('#secaoNormal .btn-aprovar');
                 botoes.forEach(btn => {
@@ -1977,13 +1906,11 @@
                     }
                 });
             }
-
             const renderizarCardNormal = (dados, id, statusCard) => {
                 const imagemLeve = dados.url_thumb ? dados.url_thumb : dados.url_imagem;
                 const numeroExibicao = dados.numeroFila ? dados.numeroFila : "-";
                 const setor = dados.setor ? dados.setor : "Sem setor";
                 const ipInfo = dados.ip ? `IP: ${dados.ip}` : "IP: -";
-                
                 let botoes = '';
                 if(statusCard === 'pendente') {
                     botoes = `<button class="btn-ver" onclick="abrirModal('${escapeHtml(dados.url_imagem)}', false)">Ver</button><button class="btn-aprovar" onclick="atualizarStatusNormal('${escapeHtml(id)}', 'aprovado')">Aprovar</button><button class="btn-apagar" onclick="excluirFotoNormal('${escapeHtml(id)}')">Apagar</button>`;
@@ -1992,12 +1919,10 @@
                 } else if(statusCard === 'excluido') {
                     botoes = `<button class="btn-restaurar" onclick="atualizarStatusNormal('${escapeHtml(id)}', 'pendente')">Restaurar</button>`;
                 }
-
                 const card = document.createElement('div'); card.className = 'card';
                 card.innerHTML = `<div class="badge-numero">${escapeHtml(numeroExibicao)}</div><img src="${escapeHtml(imagemLeve)}" loading="lazy"><div class="nome" title="${escapeHtml(dados.nome)}">${escapeHtml(dados.nome)}</div><div class="setor" title="${escapeHtml(setor)}">${escapeHtml(setor)}</div><div class="ip-usuario" title="${escapeHtml(ipInfo)}">${escapeHtml(ipInfo)}</div><div class="btn-group">${botoes}</div>`;
                 return card;
             };
-
             const un6 = onSnapshot(query(collection(db, "fotos_criancas"), where("status", "==", "pendente")), (snapshot) => {
                 listaPendentes.innerHTML = ""; qtdPendentes = snapshot.size; atualizarContadores(); fotosGeralPendentes = [];
                 if (snapshot.empty) { listaPendentes.innerHTML = "<p class='vazio'>Nenhuma foto pendente.</p>"; } else {
@@ -2010,7 +1935,6 @@
                 calcularRanking();
                 sincronizarContadorServidor("fotos_criancas", [fotosGeralPendentes, fotosGeralAprovadas, fotosGeralExcluidas]);
             });
-
             const un7 = onSnapshot(query(collection(db, "fotos_criancas"), where("status", "==", "aprovado")), (snapshot) => {
                 listaAprovadas.innerHTML = ""; qtdAprovadas = snapshot.size; atualizarContadores(); fotosGeralAprovadas = [];
                 if (snapshot.empty) { listaAprovadas.innerHTML = "<p class='vazio'>Galeria vazia.</p>"; } else {
@@ -2022,7 +1946,6 @@
                 calcularRanking();
                 sincronizarContadorServidor("fotos_criancas", [fotosGeralPendentes, fotosGeralAprovadas, fotosGeralExcluidas]);
             });
-            
             const unsubLixeiraNormal = onSnapshot(query(collection(db, "fotos_criancas"), where("status", "==", "excluido")), (snapshot) => {
                 listaLixeiraNormal.innerHTML = "";
                 fotosGeralExcluidas = [];
@@ -2034,7 +1957,6 @@
                 }
                 sincronizarContadorServidor("fotos_criancas", [fotosGeralPendentes, fotosGeralAprovadas, fotosGeralExcluidas]);
             });
-
             window.atualizarStatusNormal = async (id, status) => { 
                 if (status === 'aprovado' && bloqueioAprovacao) return; 
                 if (status === 'aprovado') {
@@ -2047,14 +1969,11 @@
                 }
                 await updateDoc(doc(db, "fotos_criancas", id), { status }); 
             };
-            
             window.excluirFotoNormal = async (id) => { if(confirm("Enviar para a lixeira?")) await updateDoc(doc(db, "fotos_criancas", id), { status: "excluido" }); };
-
             let arteSelecionada = null;
             let acaoUpload = null; 
             let comunicados_memoria = [];
             let sortableComunicados = null;
-
             document.getElementById('btnSelectComImg').onclick = () => { document.getElementById('inputComunicadoImg').click(); };
             document.getElementById('inputComunicadoImg').onchange = (e) => {
                 if(e.target.files[0]) {
@@ -2063,7 +1982,6 @@
                     document.getElementById('btnUploadComImg').style.display = "block";
                 }
             };
-
             document.getElementById('btnAddComTxt').onclick = () => {
                 const txt = document.getElementById('inputComunicadoTxt').value.trim();
                 if(!txt) return alert("Digite um recado primeiro.");
@@ -2080,7 +1998,6 @@
                 acaoUpload = { tipo: 'texto', texto: txt };
                 document.getElementById('modalConfigCom').style.display = 'flex';
             };
-
             document.getElementById('btnUploadComImg').onclick = () => {
                 if(!arteSelecionada) return;
                 document.getElementById('confNome').value = arteSelecionada.name; 
@@ -2100,7 +2017,6 @@
                 acaoUpload = { tipo: 'midia', file: arteSelecionada };
                 document.getElementById('modalConfigCom').style.display = 'flex';
             };
-
             document.getElementById('btnSalvarConfig').onclick = async () => {
                 const btn = document.getElementById('btnSalvarConfig');
                 const nome = document.getElementById('confNome').value.trim() || "Comunicado sem título";
@@ -2113,9 +2029,7 @@
                 const ex_ponto2 = document.getElementById('chkPonto2').checked;
                 const ex_ref = document.getElementById('chkRefeitorio').checked;
                 const timestamp = Date.now(); 
-
                 btn.innerText = "A processar..."; btn.disabled = true;
-
                 try {
                     if(acaoUpload.tipo === 'editar') {
                         await updateDoc(doc(db, "comunicados_criancas", acaoUpload.id), {
@@ -2134,7 +2048,6 @@
                             const res = await fetch(WORKER_UPLOAD_URL, { method: 'POST', body: formData });
                             const dados = await res.json();
                             if (!res.ok || !dados.ok || !dados.url) throw new Error(dados.error || "Falha no upload do vídeo");
-
                             await addDoc(collection(db, "comunicados_criancas"), {
                                 tipo: 'video', url_video: dados.url, nome: nome, data_inicio: data_inicio, hora_inicio: hora_inicio, data_fim: data_fim, hora_fim: hora_fim, tempo_exibicao: tempo_exibicao,
                                 ativo: true, ordem: timestamp, timestamp: serverTimestamp(), exibir_corredor: ex_corr, exibir_ponto2: ex_ponto2, exibir_refeitorio: ex_ref
@@ -2143,7 +2056,6 @@
                             const formData = new FormData(); formData.append("image", acaoUpload.file);
                             const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, { method: 'POST', body: formData });
                             const dados = await res.json();
-                            
                             await addDoc(collection(db, "comunicados_criancas"), {
                                 tipo: 'imagem', url_imagem: dados.data.url, url_thumb: dados.data.thumb.url, nome: nome, data_inicio: data_inicio, hora_inicio: hora_inicio, data_fim: data_fim, hora_fim: hora_fim, tempo_exibicao: tempo_exibicao,
                                 ativo: true, ordem: timestamp, timestamp: serverTimestamp(), exibir_corredor: ex_corr, exibir_ponto2: ex_ponto2, exibir_refeitorio: ex_ref
@@ -2160,7 +2072,6 @@
                     btn.innerText = "Salvar e Concluir"; btn.disabled = false;
                 }
             };
-
             function verificarExpiradoAdmin(dados) {
                 const agora = new Date();
                 const hojeISO = agora.toLocaleDateString('en-CA');
@@ -2174,32 +2085,26 @@
                 }
                 return false;
             }
-
             const un8 = onSnapshot(collection(db, "comunicados_criancas"), (snapshot) => {
                 listaComunicados.innerHTML = "";
                 comunicados_memoria = [];
                 snapshot.forEach(docSnap => comunicados_memoria.push({ id: docSnap.id, ...docSnap.data() }));
                 comunicados_memoria.sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
-
                 comunicados_memoria.forEach(dados => {
                     if (dados.ativo !== false && verificarExpiradoAdmin(dados)) {
                         dados.ativo = false;
                         updateDoc(doc(db, "comunicados_criancas", dados.id), { ativo: false }).catch(e => console.log(e));
                     }
                 });
-
                 if (sortableComunicados) {
                     sortableComunicados.destroy();
                     sortableComunicados = null;
                 }
-
                 if(comunicados_memoria.length === 0) return listaComunicados.innerHTML = "<p class='vazio' style='text-align:center;'>Nenhum comunicado ativo.</p>";
-                
                 comunicados_memoria.forEach(dados => {
                     const div = document.createElement('div'); div.className = 'item-comunicado'; div.setAttribute('data-id', dados.id);
                     let midiaHtml = "";
                     if(dados.tipo === 'video' || dados.url_video) { midiaHtml = `<div class="item-com-img" onclick="abrirModal('${escapeHtml(dados.url_video)}', true)" style="display:flex; justify-content:center; align-items:center;"><svg width="15" height="15" stroke="#fff" viewBox="0 0 24 24" fill="none"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg></div>`; } else if(dados.tipo === 'imagem' || dados.url_imagem) { midiaHtml = `<img src="${escapeHtml(dados.url_thumb || dados.url_imagem)}" class="item-com-img" onclick="abrirModal('${escapeHtml(dados.url_imagem)}', false)">`; } else { midiaHtml = `<div class="item-com-img" style="background:#3498db; display:flex; justify-content:center; align-items:center;"><svg width="15" height="15" stroke="#fff" viewBox="0 0 24 24" fill="none"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></div>`; }
-                    
                     const fmtDataHora = (d, h) => {
                         let s = d ? d.split('-').reverse().join('/') : '';
                         if (h) s += (s ? ' às ' : '') + h;
@@ -2211,7 +2116,6 @@
                     if (iniStr && fimStr) periodo = `${iniStr} a ${fimStr}`;
                     else if (iniStr) periodo = `A partir de ${iniStr}`;
                     else if (fimStr) periodo = `Até ${fimStr}`;
-
                     let badgesLocais = "";
                     if(dados.exibir_ponto2 === true) badgesLocais += '<span style="background:#e67e22; color:white; padding:2px 6px; border-radius:4px; font-size:9px; margin-right:4px;">Ponto 2</span>';
                     if(dados.exibir_refeitorio === true) badgesLocais += '<span style="background:#8e44ad; color:white; padding:2px 6px; border-radius:4px; font-size:9px; margin-right:4px;">Refeitório</span>';
@@ -2219,7 +2123,6 @@
                     div.innerHTML = `<div style="display:flex; align-items:center; flex:1; gap:10px; overflow:hidden;"><span class="drag-handle" title="Arrastar para reordenar">☰</span>${midiaHtml}<div class="info-com"><strong>${escapeHtml(dados.nome || 'Comunicado Antigo')}</strong><div style="margin-top:2px;">${badgesLocais}<span>${escapeHtml(periodo)}</span></div></div></div><div class="acoes-com"><label class="ios-switch ios-switch-sm" title="Ligar/Desligar na TV"><input type="checkbox" onchange="alterarAtivoComNormal('${escapeHtml(dados.id)}', this.checked)" ${ativoChecked}><span class="slider"></span></label><button class="btn-editar-com" onclick="prepararEdicaoNormal('${escapeHtml(dados.id)}')">Editar</button><button class="btn-remover-com" onclick="excluirComunicadoNormal('${escapeHtml(dados.id)}')">Excluir</button></div>`;
                     listaComunicados.appendChild(div);
                 });
-
                 sortableComunicados = new Sortable(listaComunicados, {
                     animation: 150, handle: '.drag-handle',
                     onEnd: async function () {
@@ -2229,9 +2132,7 @@
                     }
                 });
             });
-
             window.alterarAtivoComNormal = async (id, estado) => { await updateDoc(doc(db, "comunicados_criancas", id), { ativo: estado }); };
-
             window.prepararEdicaoNormal = (id) => {
                 const com = comunicados_memoria.find(c => c.id === id);
                 if(!com) return;
@@ -2247,11 +2148,9 @@
                 acaoUpload = { tipo: 'editar', id: id };
                 document.getElementById('modalConfigCom').style.display = 'flex';
             };
-
             window.excluirComunicadoNormal = async (id) => { if(confirm("Apagar comunicado?")) await deleteDoc(doc(db, "comunicados_criancas", id)); };
-
             inscricoesGlobais.push(un1, un2, un3, un4, un5, un6, un7, un8, unsubLixeiraNormal);
         };
-    </script>
+</script>
 </body>
 </html>
