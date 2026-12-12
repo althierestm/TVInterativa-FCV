@@ -896,7 +896,11 @@
             const colNorm = colunas.map(c => normalizarChaveTexto(c));
             const acharIndice = (nomesPossiveis, fallbackIdx) => {
                 for (const alvo of nomesPossiveis) {
-                    const idx = colNorm.findIndex(k => k === alvo || k.includes(alvo));
+                    const idxExact = colNorm.findIndex(k => k === alvo);
+                    if (idxExact !== -1) return idxExact;
+                }
+                for (const alvo of nomesPossiveis) {
+                    const idx = colNorm.findIndex(k => k.includes(alvo));
                     if (idx !== -1) return idx;
                 }
                 return fallbackIdx;
@@ -906,21 +910,35 @@
                 k.includes("matricula") || k.includes("cpf") || k.includes("setor") ||
                 k.includes("acompanhante") || k.includes("instagram") || k.includes("arroba") || k.includes("ig")
             );
-            const idxNome = acharIndice(["nome", "colaborador", "convidado", "funcionario", "participante"], 0);
-            const idxMatricula = acharIndice(["matricula", "mat", "registro", "id"], 1);
+            const idxNome = acharIndice(["nome completo", "nome", "colaborador", "convidado", "funcionario", "participante"], 0);
+            const idxMatricula = acharIndice(["matricula", "mat", "registro"], 1);
             const idxCpf = acharIndice(["cpf", "documento"], 2);
             const idxSetor = acharIndice(["setor", "departamento", "area", "unidade"], 3);
-            const idxAcompanhante = acharIndice(["acompanhante", "conjuge", "convidado_extra", "parceiro", "acompanhante_nome"], 4);
+            const idxAcompanhante = acharIndice(["acompanhante", "nome do acompanhante", "nome acompanhante", "conjuge", "convidado_extra", "parceiro", "acompanhante_nome"], 4);
             const idxInstagram = acharIndice(["instagram", "arroba", "ig", "rede_social", "social"], -1);
             const inicioDados = temCabecalho ? 1 : 0;
+            const pareceCpf = (v) => {
+                const s = String(v || "").trim();
+                const dig = s.replace(/\D/g, "");
+                return dig.length >= 10 && dig.length <= 14 && !/[a-zA-Z]/.test(s);
+            };
+            const pareceNome = (v) => {
+                const s = String(v || "").trim();
+                return s.length > 0 && /[a-zA-ZÀ-ÿ]/.test(s);
+            };
             const registros = [];
             for (let i = inicioDados; i < linhas.length; i++) {
                 const cols = parsearCsvLinha(linhas[i], sep);
                 const nome = (cols[idxNome] || "").trim();
                 const matricula = (cols[idxMatricula] || "").trim();
-                const cpf = (cols[idxCpf] || "").trim();
+                let cpf = (cols[idxCpf] || "").trim();
                 const setor = (cols[idxSetor] || "").trim();
-                const acompanhante = (cols[idxAcompanhante] || "").trim();
+                let acompanhante = (cols[idxAcompanhante] || "").trim();
+                if (pareceNome(cpf) && (pareceCpf(acompanhante) || !acompanhante)) {
+                    const tmp = cpf;
+                    cpf = acompanhante;
+                    acompanhante = tmp;
+                }
                 const instagram = idxInstagram !== -1 ? formatarInstagram(cols[idxInstagram] || "") : "";
                 if (!nome && !matricula && !cpf) continue;
                 registros.push({
@@ -1112,7 +1130,21 @@
                 const indiceCsvPorNome = {};
                 const indiceCsvPorMatricula = {};
                 const indiceCsvPorCpf = {};
-                listaCsvFesta.forEach(item => {
+                const normalizarItemCsv = (raw) => {
+                    const item = { ...raw };
+                    const c = String(item.cpf || "").trim();
+                    const a = String(item.acompanhante || "").trim();
+                    const cEhNome = c.length > 0 && /[a-zA-ZÀ-ÿ]/.test(c);
+                    const aDig = a.replace(/\D/g, "");
+                    const aEhCpf = aDig.length >= 10 && aDig.length <= 14 && !/[a-zA-Z]/.test(a);
+                    if (cEhNome && (aEhCpf || !a)) {
+                        item.cpf = a;
+                        item.acompanhante = c;
+                    }
+                    return item;
+                };
+                const listaCsvNormalizada = listaCsvFesta.map(normalizarItemCsv);
+                listaCsvNormalizada.forEach(item => {
                     const nKey = normalizarChaveTexto(item.nome);
                     const mKey = normalizarChaveTexto(item.matricula);
                     const cKey = normalizarChaveTexto(item.cpf);
@@ -1174,7 +1206,7 @@
                     enriquecerComCsv(mapa[chave]);
                     return mapa[chave];
                 };
-                listaCsvFesta.forEach(item => {
+                listaCsvNormalizada.forEach(item => {
                     obterOuCriarPessoa(item.nome, item.matricula, item.cpf, item.setor, item.acompanhante, extrairInstagramDados(item), "colaborador", true);
                 });
                 let totalMarcacoes = 0;
