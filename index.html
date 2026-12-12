@@ -233,7 +233,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
-        import { getFirestore, collection, serverTimestamp, doc, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+        import { getFirestore, collection, serverTimestamp, doc, onSnapshot, runTransaction, getDocs } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyB8ZK0jSY-1E9y90TLfznxi9PI8mf_bJuc",
@@ -268,15 +268,98 @@
             return limpo ? `@${limpo}` : "";
         }
 
-        const participantesIndexados = BASE_PARTICIPANTES.map((p, idx) => ({
-            id: idx,
-            nome: p.n,
-            nomeNorm: normalizarTexto(p.n),
-            matricula: String(p.m || "").trim(),
-            matriculaNorm: normalizarTexto(p.m),
-            setor: String(p.s || "").trim(),
-            tipo: p.t === "a" ? "acompanhante" : "colaborador"
-        }));
+        let participantesIndexados = [];
+
+        function construirListaIndexada(listaBruta) {
+            const mapaUnicos = new Map();
+
+            listaBruta.forEach((p, idx) => {
+                const nome = String(p.nome || p.n || "").trim();
+                if (!nome) return;
+
+                const nomeNorm = normalizarTexto(nome);
+                const matricula = String(p.matricula || p.m || "").trim();
+                const matriculaNorm = normalizarTexto(matricula);
+                const setor = String(p.setor || p.s || "").trim();
+                const tipoBruto = normalizarTexto(p.tipo || p.t || "");
+                const tipo = (tipoBruto === "a" || tipoBruto === "acompanhante") ? "acompanhante" : "colaborador";
+                const acompanhanteDe = String(p.acompanhante_de || p.colaborador_vinculado || p.titular || "").trim();
+
+                const chave = `${nomeNorm}|${matriculaNorm}|${tipo}`;
+                if (!mapaUnicos.has(chave)) {
+                    mapaUnicos.set(chave, {
+                        id: idx,
+                        nome,
+                        nomeNorm,
+                        matricula,
+                        matriculaNorm,
+                        setor,
+                        tipo,
+                        acompanhanteDe
+                    });
+                } else {
+                    const existente = mapaUnicos.get(chave);
+                    if (!existente.setor && setor) existente.setor = setor;
+                    if (!existente.matricula && matricula) {
+                        existente.matricula = matricula;
+                        existente.matriculaNorm = matriculaNorm;
+                    }
+                    if (!existente.acompanhanteDe && acompanhanteDe) existente.acompanhanteDe = acompanhanteDe;
+                }
+            });
+
+            return Array.from(mapaUnicos.values()).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+        }
+
+        // Inicia imediatamente com o fallback local para resposta instantânea
+        participantesIndexados = construirListaIndexada(BASE_PARTICIPANTES);
+
+        async function sincronizarParticipantesFirestore() {
+            try {
+                const snap = await getDocs(collection(db, "convidados_festa"));
+                if (snap.empty) return;
+
+                const listaFirestore = [];
+                snap.forEach((docSnap) => {
+                    const d = docSnap.data() || {};
+                    const nomeColab = String(d.nome || d.colaborador || d.nome_colaborador || "").trim();
+                    const matricula = String(d.matricula || "").trim();
+                    const setor = String(d.setor || "").trim();
+                    const tipoDoc = normalizarTexto(d.tipo || d.categoria || "");
+
+                    if (nomeColab) {
+                        listaFirestore.push({
+                            nome: nomeColab,
+                            matricula,
+                            setor,
+                            tipo: (tipoDoc === "acompanhante" || tipoDoc === "a") ? "acompanhante" : "colaborador",
+                            acompanhante_de: d.acompanhante_de || d.titular || ""
+                        });
+                    }
+
+                    // Se o documento do colaborador trouxer o nome do acompanhante em campo separado, indexa também
+                    const nomeAcomp = String(d.acompanhante || d.nome_acompanhante || "").trim();
+                    if (nomeAcomp && normalizarTexto(nomeAcomp) !== "nao" && normalizarTexto(nomeAcomp) !== "não" && nomeAcomp !== "-") {
+                        listaFirestore.push({
+                            nome: nomeAcomp,
+                            matricula: "",
+                            setor: "",
+                            tipo: "acompanhante",
+                            acompanhante_de: nomeColab
+                        });
+                    }
+                });
+
+                if (listaFirestore.length > 0) {
+                    // Prioriza os dados atualizados do Firestore e mantém o BASE_PARTICIPANTES como backup complementar
+                    participantesIndexados = construirListaIndexada([...listaFirestore, ...BASE_PARTICIPANTES]);
+                }
+            } catch (erro) {
+                console.warn("Usando lista local de participantes (fallback):", erro);
+            }
+        }
+
+        sincronizarParticipantesFirestore();
 
         function buscarParticipantes(termo) {
             const termoNorm = normalizarTexto(termo);
@@ -452,7 +535,7 @@
                     : `<span class="badge-tipo badge-colab">Colaborador</span>`;
 
                 const detalhe = item.tipo === 'acompanhante'
-                    ? 'Convidado(a)'
+                    ? (item.acompanhanteDe ? `Convidado(a) de ${item.acompanhanteDe}` : 'Convidado(a)')
                     : `${item.matricula ? 'Mat. ' + item.matricula + ' • ' : ''}${item.setor || 'FCV'}`;
 
                 div.innerHTML = `
