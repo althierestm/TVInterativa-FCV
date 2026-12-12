@@ -2,13 +2,20 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>Painel Festa FCV - Tardezinha</title>
-    <meta name="theme-color" content="#000000">
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <title>Moderação FCV</title>
+    <link rel="icon" href="logo%20icon%20TV%20do%20Ponto%20FCV.png" type="image/png">
+    <link rel="apple-touch-icon" href="logo%20icon%20TV%20do%20Ponto%20FCV.png">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js">
+
+</script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js">
+
+</script>
     <script>
         if ('caches' in window) {
             caches.keys().then(function(names) {
@@ -17,363 +24,770 @@
         }
 </script>
     <style>
-        body {
-            margin: 0;
-            padding: 0;
-            background-color: #000;
-            color: white;
-            font-family: 'Montserrat', sans-serif;
-            overflow: hidden;
-        }
+        body { font-family: 'Montserrat', sans-serif; background-color: #2c3e50; color: white; padding: 15px; text-align: center; margin: 0; transition: background-color 0.5s; }
+        
+        body.tema-festa { background-color: #1a1a2e; }
+        body.tema-festa .login-box { background: #16213e; border: 1px solid #0f3460; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+        body.tema-festa .login-box h2 { color: #e94560; }
+        body.tema-festa .login-box input { border-color: #0f3460; background: #1a1a2e; }
+        body.tema-festa .login-box button { background: #e94560; }
+        body.tema-festa .login-box button:hover { background: #d83a54; }
+        body.tema-festa h1 { color: #e94560; }
+        body.tema-festa h2.titulo-festa { color: #e67e22; border-bottom: 1px solid #333; }
+        body.tema-festa .card { background: #16213e; border: 1px solid #0f3460; }
+        
+        h1 { margin-top: 10px; font-size: 24px; color: #f1c40f; font-weight: 700; transition: color 0.5s; }
+        p { font-size: 14px; color: #ecf0f1; margin-bottom: 20px; }
+        button, input, select { touch-action: manipulation; } 
+        
+        #loginOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: inherit; z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .login-box { background: #34495e; padding: 40px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); width: 300px; max-width: 90%; transition: all 0.5s; }
+        .login-box h2 { color: #f1c40f; margin-bottom: 25px; margin-top: 0; border: none; font-size: 22px; transition: color 0.5s; }
+        .login-box input { width: 100%; padding: 12px; margin-bottom: 15px; border-radius: 6px; border: 1px solid #7f8c8d; background: #2c3e50; color: white; font-family: 'Montserrat', sans-serif; box-sizing: border-box; font-size: 14px; }
+        .login-box button { width: 100%; padding: 12px; background: #3498db; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-family: 'Montserrat', sans-serif; font-size: 15px; transition: 0.2s; }
+        .login-box button:hover { background: #2980b9; }
+        
+        #painelPrincipal { display: none; position: relative; }
+        
+        #btnLogout { position: absolute; top: 0px; right: 5px; background: #e74c3c; color: white; border: none; padding: 8px 15px; border-radius: 6px; font-weight: bold; cursor: pointer; font-family: 'Montserrat', sans-serif; transition: 0.2s; font-size: 12px; z-index: 100; }
+        #btnLogout:hover { background: #c0392b; }
 
-        #viewportWrapper {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            overflow: hidden;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            background-color: #000;
-        }
+        .secao-admin { display: none; }
+        .secao-admin.ativa { display: block; }
+        
+        .painel-estatisticas { background: #34495e; padding: 15px 20px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; margin: 0 auto 25px auto; max-width: 600px; font-size: 14px; box-shadow: 0 4px 6px rgba(0,0,0,0.2); }
+        body.tema-festa .painel-estatisticas { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1); margin-top: 20px; }
+        .estatisticas-linha { display: flex; justify-content: center; flex-wrap: wrap; gap: 20px; width: 100%; }
+        .estatisticas-linha span { font-weight: bold; }
+        .contador-total { color: #ecf0f1; }
+        .contador-pendentes { color: #f1c40f; }
+        .contador-aprovadas { color: #2ecc71; }
+        
+        .ranking-container { width: 100%; border-top: 1px dashed #7f8c8d; margin-top: 15px; padding-top: 5px; }
+        .accordion-header { display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; font-size: 11px; color: #bdc3c7; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; padding: 8px; transition: color 0.3s; }
+        .accordion-header:hover { color: #f1c40f; }
+        .accordion-header svg { transition: transform 0.3s ease; }
+        .accordion-content { display: none; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding-bottom: 10px; }
+        .accordion-content.active { display: flex; }
+        .badge-setor { background: rgba(52, 152, 219, 0.15); border: 1px solid #3498db; color: #ecf0f1; padding: 5px 12px; border-radius: 20px; font-size: 11px; white-space: nowrap; }
+        .badge-setor b { color: #f1c40f; margin-left: 4px; font-size: 12px; }
+        
+        .glass-panel { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.15); box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3); border-radius: 12px; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; margin: 0 auto 15px auto; max-width: 600px; }
+        body.tema-festa .glass-panel { border-color: rgba(255, 255, 255, 0.1); margin-bottom: 25px; flex-direction: column; text-align: left; }
+        body.tema-festa .glass-panel h3 { margin: 0 0 15px 0; color: #f1c40f; text-align: left; width: 100%; }
+        
+        .painel-controle-festa { flex-direction: row !important; justify-content: space-between !important; align-items: center !important; gap: 12px; flex-wrap: wrap; }
+        .controle-tempo-box { flex: 1; min-width: 170px; text-align: left; }
+        .controle-tempo-box label { display: block; font-size: 12px; color: #f1c40f; font-weight: 700; margin-bottom: 6px; }
+        .controle-moderacao-box { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.2); padding: 10px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08); }
+        .controle-moderacao-box span { font-size: 12px; font-weight: 600; color: #ecf0f1; }
+        .painel-video-loop-festa { width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; padding-top: 12px; border-top: 1px dashed rgba(255,255,255,0.14); }
+        .video-loop-info { flex: 1; min-width: 210px; }
+        .video-loop-info label { display: block; font-size: 12px; color: #f1c40f; font-weight: 700; margin-bottom: 3px; }
+        .video-loop-info span { display: block; font-size: 10px; color: #bdc3c7; }
+        .video-loop-controles { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .video-loop-controles select { padding: 9px 12px; border-radius: 6px; background: #1a1a2e; color: white; border: 1px solid #0f3460; font-family: 'Montserrat', sans-serif; font-size: 12px; cursor: pointer; outline: none; }
 
-        .tv-scale-box {
-            width: 1080px;
-            height: 1620px;
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform-origin: center center;
-            background-color: #111;
-            overflow: hidden;
-            box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
-        }
+        .upload-row { display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; width: 100%; text-align: left; }
+        .upload-row label { font-size: 12px; color: #bdc3c7; font-weight: 600; }
+        .btn-upload { background: #3498db; color: white; padding: 10px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; font-family: 'Montserrat', sans-serif; transition: 0.2s; }
+        .btn-upload:hover { background: #2980b9; }
 
-        #btnFullscreen {
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            z-index: 99999;
-            background: rgba(255, 255, 255, 0.2);
-            color: white;
-            border: 1px solid rgba(255, 255, 255, 0.5);
-            padding: 10px 15px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-family: 'Montserrat', sans-serif;
-            font-weight: 600;
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            transition: 0.3s;
-        }
-        #btnFullscreen:hover {
-            background: rgba(255, 255, 255, 0.4);
-        }
+        .csv-opcoes-row { display: flex; gap: 12px; flex-wrap: wrap; margin: 10px 0 14px 0; }
+        .csv-radio-label { display: flex; align-items: center; gap: 6px; background: #1a1a2e; border: 1px solid #0f3460; padding: 8px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #ecf0f1; cursor: pointer; }
+        .csv-radio-label input { width: auto; margin: 0; }
 
-        .camada-fundo {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            pointer-events: none;
-            z-index: 1;
-        }
+        .text-left { text-align: left; }
+        .text-left h3 { margin: 0; font-size: 14px; color: #fff; font-weight: 600; border: none; }
+        .text-left p { margin: 4px 0 0 0; font-size: 10px; color: #bdc3c7; }
+        
+        .ios-switch { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
+        .ios-switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #7f8c8d; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        input:checked + .slider { background-color: #34c759; }
+        input:checked + .slider:before { transform: translateX(20px); }
+        
+        h2 { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 40px; font-size: 18px; border-bottom: 1px solid #555; padding-bottom: 10px; color: #e67e22; }
+        h2.telao-titulo { color: #2ecc71; }
+        h2.comunicado-titulo { color: #3498db; }
+        
+        .grid-fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(85px, 1fr)); gap: 8px; margin-bottom: 30px; }
+        body.tema-festa .grid-fotos { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+        
+        .card { background: #34495e; padding: 6px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); position: relative; display: flex; flex-direction: column; justify-content: space-between; }
+        body.tema-festa .card { padding: 8px; }
+        .badge-numero { position: absolute; top: -5px; right: -5px; background: #e74c3c; color: white; border-radius: 50%; padding: 0 5px; height: 20px; font-size: 10px; font-weight: bold; display: flex; justify-content: center; align-items: center; z-index: 2; }
+        .badge-marcados-card { position: absolute; top: 12px; left: 12px; background: rgba(22, 160, 133, 0.92); color: white; border-radius: 4px; padding: 2px 6px; font-size: 8px; font-weight: 700; z-index: 2; box-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+        .card img, .card video { width: 100%; aspect-ratio: 1 / 1; border-radius: 4px; object-fit: cover; background: #000; }
+        body.tema-festa .card img { aspect-ratio: 3/4; margin-bottom: 6px; }
+        
+        .nome { font-weight: 700; margin: 4px 0 2px 0; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; }
+        .setor { font-weight: 400; font-size: 9px; color: #bdc3c7; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .cpf-usuario { font-weight: 600; font-size: 8px; color: #f1c40f; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ip-usuario { font-weight: 400; font-size: 8px; color: #95a5a6; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        
+        .btn-group { display: flex; flex-direction: column; gap: 4px; }
+        body.tema-festa .btn-group { gap: 5px; }
+        .btn-group button { font-family: 'Montserrat', sans-serif; padding: 5px 2px; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 9px; width: 100%; transition: background-color 0.2s, transform 0.1s; }
+        .btn-group button:active { transform: scale(0.97); }
+        body.tema-festa .btn-group button { padding: 7px 4px; font-size: 10px; color: white; }
+        
+        .btn-ver { background-color: #3498db; color: white; }
+        .btn-ver:hover { background-color: #2980b9; }
+        .btn-dados { background-color: #16a085; color: white; border: 1px solid #1abc9c !important; }
+        .btn-dados:hover { background-color: #138d75; }
+        .btn-aprovar { background-color: #2ecc71; color: white; }
+        .btn-aprovar:hover { background-color: #27ae60; }
+        .btn-apagar { background-color: #e74c3c; color: white; }
+        .btn-apagar:hover { background-color: #c0392b; }
+        .btn-restaurar { background-color: #f39c12; color: white; }
+        .btn-restaurar:hover { background-color: #e67e22; }
+        
+        .vazio { margin-top: 10px; color: #bdc3c7; font-style: italic; grid-column: 1 / -1; font-size: 13px; }
+        body.tema-festa .vazio { color: #7f8c8d; text-align: center; }
 
-        .camada-fotos {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 5;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            overflow: hidden;
-        }
+        .analytics-festa-box { max-width: 800px; margin: 0 auto 25px auto; background: rgba(22, 33, 62, 0.9); border: 1px solid #0f3460; border-radius: 12px; padding: 18px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35); text-align: left; }
+        .analytics-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 12px; margin-bottom: 16px; }
+        .analytics-header h3 { margin: 0; font-size: 15px; color: #f1c40f; font-weight: 700; }
+        .kpi-grid-festa { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 18px; }
+        .kpi-card-festa { background: rgba(26, 26, 46, 0.95); border: 1px solid #0f3460; border-radius: 8px; padding: 10px 12px; text-align: center; }
+        .kpi-card-festa .kpi-valor { font-size: 20px; font-weight: 700; color: #2ecc71; display: block; }
+        .kpi-card-festa .kpi-label { font-size: 10px; color: #bdc3c7; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 3px; display: block; }
+        
+        .chart-controls-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+        .chart-controls-row span { font-size: 12px; font-weight: 700; color: #ecf0f1; }
+        .chart-toggle-group { display: flex; gap: 6px; }
+        .btn-chart-mode { background: #1a1a2e; color: #bdc3c7; border: 1px solid #0f3460; padding: 5px 10px; border-radius: 6px; font-size: 10px; font-weight: 600; cursor: pointer; font-family: 'Montserrat', sans-serif; transition: 0.2s; }
+        .btn-chart-mode.ativo { background: #e94560; color: white; border-color: #e94560; }
+        .chart-wrapper-festa { position: relative; width: 100%; min-height: 230px; max-height: 360px; background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 12px; box-sizing: border-box; margin-bottom: 20px; }
+        
+        .filtros-participantes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+        .filtros-participantes input, .filtros-participantes select { background: #1a1a2e; border: 1px solid #0f3460; color: white; padding: 8px 10px; border-radius: 6px; font-family: 'Montserrat', sans-serif; font-size: 11px; outline: none; }
+        .filtros-participantes input { flex: 1; min-width: 180px; }
+        .btn-exportar-csv { background: #16a085; color: white; border: none; padding: 8px 12px; border-radius: 6px; font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 700; cursor: pointer; transition: 0.2s; white-space: nowrap; }
+        .btn-exportar-csv:hover { background: #138d75; }
+        
+        .tabela-participantes-wrap { width: 100%; overflow-x: auto; max-height: 380px; overflow-y: auto; border: 1px solid #0f3460; border-radius: 8px; background: #1a1a2e; }
+        .tabela-participantes { width: 100%; border-collapse: collapse; font-size: 11px; text-align: left; }
+        .tabela-participantes th { background: #0f3460; color: #f1c40f; font-weight: 700; padding: 9px 10px; position: sticky; top: 0; z-index: 2; white-space: nowrap; }
+        .tabela-participantes td { padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.06); color: #ecf0f1; vertical-align: middle; }
+        .tabela-participantes tr:hover td { background: rgba(255,255,255,0.04); }
+        .pill-participacao { display: inline-block; padding: 2px 7px; border-radius: 10px; font-size: 9px; font-weight: 700; }
+        .pill-enviou { background: rgba(46, 204, 113, 0.2); color: #2ecc71; border: 1px solid rgba(46, 204, 113, 0.4); }
+        .pill-marcado { background: rgba(52, 152, 219, 0.2); color: #5dade2; border: 1px solid rgba(52, 152, 219, 0.4); }
+        .btn-dados-tabela { background: #16a085; color: white; border: none; padding: 5px 10px; border-radius: 5px; font-size: 10px; font-weight: 700; cursor: pointer; font-family: 'Montserrat', sans-serif; white-space: nowrap; }
+        .btn-dados-tabela:hover { background: #138d75; }
 
-        .foto-display {
-            position: absolute;
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            opacity: 0;
-            transform: scale(0.92) translateY(30px);
-            transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
-            will-change: opacity, transform;
-        }
-
-        .foto-display.foto-ativa {
-            opacity: 1;
-            transform: scale(1) translateY(0);
-        }
-
-        .foto-display.foto-saindo {
-            opacity: 0;
-            transform: scale(1.06) translateY(-25px);
-        }
-
-        .camada-sobreposicao {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            pointer-events: none;
-            z-index: 10;
-        }
-
-        #camadaMosaico {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 12;
-            background: rgba(0, 0, 0, 0.55);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.75s ease;
-        }
-
-        #camadaMosaico.mosaico-ativo {
-            opacity: 1;
-        }
-
-        #logoMosaico {
-            position: absolute;
-            top: 26px;
-            left: 50%;
-            width: 390px;
-            max-height: 220px;
-            object-fit: contain;
-            z-index: 14;
-            pointer-events: none;
-            filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.6));
-            opacity: 0;
-            transform: translateX(-50%) scale(0.85);
-            transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-
-        #camadaMosaico.mosaico-ativo #logoMosaico {
-            opacity: 1;
-            transform: translateX(-50%) scale(1);
-        }
-
-        #mosaicoCardsContainer {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 13;
-        }
-
-        .polaroid-card {
-            position: absolute;
-            width: 176px;
-            background: #ffffff;
-            padding: 8px 8px 6px 8px;
-            box-sizing: border-box;
-            border-radius: 2px;
-            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55), 0 3px 8px rgba(0, 0, 0, 0.35);
-            opacity: 0;
-            transform: translate(-50%, -50%) scale(0.2) rotate(var(--rot-ini));
-            will-change: transform, opacity;
-        }
-
-        .polaroid-card.surgir {
-            animation: polaroidSurgir 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-            animation-delay: var(--delay);
-        }
-
-        @keyframes polaroidSurgir {
-            0% {
-                opacity: 0;
-                transform: translate(-50%, -50%) scale(0.2) rotate(var(--rot-ini));
-            }
-            75% {
-                opacity: 1;
-                transform: translate(-50%, -50%) scale(1.02) rotate(var(--rot-fim));
-            }
-            100% {
-                opacity: 1;
-                transform: translate(-50%, -50%) scale(1) rotate(var(--rot-fim));
-            }
-        }
-
-        .polaroid-foto-box {
-            width: 160px;
-            height: 214px;
-            background-color: #000000;
-            overflow: hidden;
-        }
-
-        .polaroid-foto-box img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-        }
-
-        .polaroid-legenda {
-            height: 38px;
-            padding-top: 4px;
-            box-sizing: border-box;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            text-align: center;
-            overflow: hidden;
-        }
-
-        .polaroid-nome {
-            width: 100%;
-            font-size: 12px;
-            font-weight: 800;
-            color: #111111;
-            line-height: 1.15;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .polaroid-setor {
-            width: 100%;
-            font-size: 8.5px;
-            font-weight: 600;
-            color: #555555;
-            line-height: 1.15;
-            margin-top: 2px;
-            text-transform: uppercase;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        #aguardando {
-            position: absolute;
-            z-index: 20;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            font-size: 26px;
-            font-weight: 600;
-            color: #fff;
-            background: rgba(0, 0, 0, 0.65);
-            padding: 22px 42px;
-            border-radius: 14px;
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            display: none;
-            text-align: center;
-        }
-
-        #numeroDiscreto {
-            position: absolute;
-            bottom: 30px;
-            left: 40px;
-            font-size: 46px;
-            font-weight: 800;
-            color: #ffffff;
-            z-index: 15;
-            transition: opacity 0.8s ease;
-            background: rgba(255, 255, 255, 0.16);
-            border: 1px solid rgba(255, 255, 255, 0.35);
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.45);
-            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-            padding: 8px 22px;
-            border-radius: 16px;
-            backdrop-filter: blur(22px) saturate(180%);
-            -webkit-backdrop-filter: blur(22px) saturate(180%);
-        }
-
-        #barraProgressoContainer {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-            height: 10px;
-            background: rgba(255, 255, 255, 0.12);
-            z-index: 20;
-        }
-
-        #barraProgresso {
-            height: 100%;
-            width: 0%;
-            background: linear-gradient(to right, #f39c12, #e94560);
-        }
-
-        #camadaVideoLoop {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 25;
-            background-color: #000000;
-            display: none;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.45s ease;
-        }
-
-        #camadaVideoLoop.video-loop-ativo {
-            display: block;
-            opacity: 1;
-        }
-
-        #videoLoopPlayer {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            background-color: #000000;
-            display: block;
-        }
+        #modalFichaColaborador { display: none; position: fixed; z-index: 10001; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.88); align-items: center; justify-content: center; padding: 15px; box-sizing: border-box; }
+        .ficha-box { background: #16213e; border: 1px solid #0f3460; border-radius: 14px; width: 460px; max-width: 100%; max-height: 90vh; overflow-y: auto; padding: 22px; box-shadow: 0 15px 40px rgba(0,0,0,0.85); text-align: left; position: relative; }
+        .ficha-topo { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 12px; margin-bottom: 15px; }
+        .ficha-topo h3 { margin: 0; font-size: 16px; color: #2ecc71; font-weight: 700; }
+        .btn-fechar-ficha { background: none; border: none; color: #bdc3c7; font-size: 26px; line-height: 1; cursor: pointer; padding: 0 4px; }
+        .btn-fechar-ficha:hover { color: #fff; }
+        .ficha-midia-row { display: flex; gap: 14px; align-items: center; background: #1a1a2e; border: 1px solid #0f3460; padding: 10px; border-radius: 10px; margin-bottom: 15px; }
+        .ficha-midia-row img { width: 74px; height: 96px; object-fit: cover; border-radius: 6px; background: #000; cursor: pointer; flex-shrink: 0; }
+        .ficha-resumo-info { flex: 1; overflow: hidden; }
+        .ficha-resumo-info h4 { margin: 0 0 4px 0; font-size: 14px; color: #fff; }
+        .ficha-resumo-info p { margin: 2px 0; font-size: 11px; color: #bdc3c7; }
+        .ficha-grid-dados { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 15px; }
+        @media(max-width: 440px) { .ficha-grid-dados { grid-template-columns: 1fr; } }
+        .ficha-campo { background: #1a1a2e; border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 8px 10px; }
+        .ficha-campo.full { grid-column: 1 / -1; }
+        .ficha-campo label { display: block; font-size: 9px; text-transform: uppercase; color: #95a5a6; font-weight: 700; margin-bottom: 3px; letter-spacing: 0.5px; }
+        .ficha-campo-valor { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #fff; word-break: break-word; }
+        .btn-copiar-mini { background: rgba(52, 152, 219, 0.2); border: 1px solid #3498db; color: #5dade2; font-size: 9px; padding: 2px 6px; border-radius: 4px; cursor: pointer; font-family: 'Montserrat', sans-serif; font-weight: 700; flex-shrink: 0; }
+        .btn-copiar-mini:hover { background: #3498db; color: white; }
+        .ficha-secao-titulo { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: #f1c40f; font-weight: 700; margin: 14px 0 8px 0; display: flex; justify-content: space-between; align-items: center; }
+        .lista-marcados-ficha { display: flex; flex-direction: column; gap: 6px; }
+        .item-marcado-ficha { background: rgba(22, 160, 133, 0.14); border: 1px solid rgba(26, 188, 156, 0.35); padding: 7px 10px; border-radius: 6px; font-size: 11px; color: #ecf0f1; display: flex; justify-content: space-between; align-items: center; }
+        .item-marcado-ficha span { font-size: 10px; color: #1abc9c; font-weight: 600; }
+        .btn-fechar-ficha-rodape { width: 100%; margin-top: 16px; padding: 10px; background: #0f3460; color: white; border: none; border-radius: 8px; font-weight: 700; font-family: 'Montserrat', sans-serif; font-size: 12px; cursor: pointer; }
+        .btn-fechar-ficha-rodape:hover { background: #1b4f72; }
+        
+        .painel-comunicados { background: #34495e; padding: 15px; border-radius: 8px; max-width: 600px; margin: 0 auto 30px auto; display: flex; flex-wrap: wrap; gap: 15px; text-align: left; }
+        .col-com { flex: 1; min-width: 250px; display: flex; flex-direction: column; gap: 8px; }
+        .col-divisor { border-left: 2px dashed #7f8c8d; padding-left: 15px; }
+        @media(max-width: 600px) { .col-divisor { border-left: none; padding-left: 0; border-top: 2px dashed #7f8c8d; padding-top: 15px; } }
+        .col-com input[type="text"] { font-family: 'Montserrat', sans-serif; padding: 10px; border-radius: 6px; border: 1px solid #7f8c8d; background: #2c3e50; color: white; width: 92%; }
+        .btn-texto { background: #3498db; color: white; padding: 10px; border: none; border-radius: 4px; font-weight: 600; cursor: pointer; font-size: 12px; font-family: 'Montserrat', sans-serif; }
+        .btn-arte { background: #8e44ad; color: white; padding: 10px; border: none; border-radius: 4px; font-weight: 600; cursor: pointer; font-size: 12px; font-family: 'Montserrat', sans-serif; }
+        .btn-enviar-arte { background: #f39c12; color: white; padding: 10px; border: none; border-radius: 4px; font-weight: 600; cursor: pointer; font-size: 12px; display: none; font-family: 'Montserrat', sans-serif; }
+        
+        .lista-comunicados { max-width: 600px; margin: 0 auto; text-align: left; }
+        .item-comunicado { background: #2c3e50; padding: 12px; border-radius: 6px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid #3498db; font-size: 13px; gap: 10px; }
+        .drag-handle { cursor: grab; font-size: 18px; color: #7f8c8d; padding: 0 5px; }
+        .drag-handle:active { cursor: grabbing; color: #f1c40f; }
+        .info-com { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .info-com strong { font-size: 13px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .info-com span { font-size: 10px; color: #bdc3c7; }
+        .acoes-com { display: flex; align-items: center; gap: 8px; }
+        .ios-switch-sm { transform: scale(0.8); margin: 0; }
+        .item-com-img { width: 35px; height: 35px; object-fit: cover; border-radius: 4px; cursor: pointer; background: #000; flex-shrink: 0; }
+        .btn-editar-com { width: auto; padding: 5px 8px; background: #f39c12; margin: 0; font-size: 10px; border: none; border-radius: 4px; font-weight: 600; cursor: pointer; font-family: 'Montserrat', sans-serif; color: white; }
+        .btn-remover-com { width: auto; padding: 5px 8px; background: #e74c3c; margin: 0; font-size: 10px; border: none; border-radius: 4px; font-weight: 600; cursor: pointer; font-family: 'Montserrat', sans-serif; color: white; }
+        
+        #modalConfigCom { display: none; position: fixed; z-index: 10000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.85); align-items: center; justify-content: center; }
+        .config-box { background: #34495e; padding: 30px; border-radius: 12px; width: 320px; max-width: 90%; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .config-box h3 { color: #f1c40f; margin-top: 0; border-bottom: 1px solid #7f8c8d; padding-bottom: 10px; margin-bottom: 20px; font-size: 18px; }
+        .config-box label { font-size: 12px; color: #bdc3c7; display: block; text-align: left; margin-bottom: 5px; font-weight: bold; }
+        .config-box input, .config-box select { width: 100%; padding: 10px; margin-bottom: 15px; border-radius: 6px; border: 1px solid #7f8c8d; background: #2c3e50; color: white; font-family: 'Montserrat', sans-serif; box-sizing: border-box; font-size: 13px; outline: none; }
+        .btn-salvar-config { width: 100%; padding: 12px; background: #2ecc71; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-family: 'Montserrat', sans-serif; font-size: 14px; margin-bottom: 10px; }
+        .btn-cancelar-config { width: 100%; padding: 10px; background: #7f8c8d; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-family: 'Montserrat', sans-serif; font-size: 13px; }
+        
+        #modalVerFoto { display: none; position: fixed; z-index: 10005; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.95); align-items: center; justify-content: center; }
+        #modalImg { max-width: 95%; max-height: 85vh; border-radius: 8px; object-fit: contain; }
+        #modalVid { max-width: 95%; max-height: 85vh; border-radius: 8px; display: none; }
+        .fechar-modal { position: absolute; top: 15px; right: 25px; color: white; font-size: 40px; font-weight: bold; cursor: pointer; }
     </style>
+    <script>
+        let adminAtivo = false;
+        let tipoPainel = 'normal';
+        function verificarLogin() {
+            const user = document.getElementById('loginUser').value.trim();
+            const pass = document.getElementById('loginPass').value.trim();
+            if (user.toLowerCase() === "marketing" && pass === "@tvcorredor#") {
+                localStorage.setItem('fcv_admin_auth', 'normal');
+                carregarInterface('normal');
+            } else if (user === "EventosFCV" && pass === "@MKTFCV!") {
+                localStorage.setItem('fcv_admin_auth', 'festa');
+                carregarInterface('festa');
+            } else {
+                alert("Usuário ou senha incorretos.");
+            }
+        }
+        function fazerLogout() {
+            localStorage.removeItem('fcv_admin_auth');
+            window.location.reload();
+        }
+        function carregarInterface(tipo) {
+            tipoPainel = tipo;
+            adminAtivo = true;
+            document.getElementById('loginOverlay').style.display = 'none';
+            document.getElementById('painelPrincipal').style.display = 'block';
+            if (tipo === 'festa') {
+                document.body.classList.add('tema-festa');
+                document.getElementById('secaoNormal').classList.remove('ativa');
+                document.getElementById('secaoFesta').classList.add('ativa');
+                document.getElementById('tituloPrincipal').innerText = "Festa de Fim de Ano FCV";
+                document.getElementById('subtituloPrincipal').innerText = "Painel exclusivo para moderação de fotos e visual do telão.";
+                window.iniciarBancoFesta();
+            } else {
+                document.body.classList.remove('tema-festa');
+                document.getElementById('secaoFesta').classList.remove('ativa');
+                document.getElementById('secaoNormal').classList.add('ativa');
+                document.getElementById('tituloPrincipal').innerText = "Moderação TV FCV";
+                document.getElementById('subtituloPrincipal').innerText = "Gerencie os comunicados e as mídias da TV.";
+                window.iniciarBancoNormal();
+            }
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            const auth = localStorage.getItem('fcv_admin_auth');
+            if (auth === 'normal' || auth === 'festa') {
+                carregarInterface(auth);
+            }
+            document.getElementById('btnAccordionRanking').addEventListener('click', function() {
+                const content = document.getElementById('rankingSetores');
+                const svg = this.querySelector('svg');
+                content.classList.toggle('active');
+                if (content.classList.contains('active')) { svg.style.transform = 'rotate(180deg)'; } else { svg.style.transform = 'rotate(0deg)'; }
+            });
+            document.getElementById('btnAccordionGaleria').addEventListener('click', function() {
+                const content = document.getElementById('containerGaleria');
+                const svg = this.querySelectorAll('svg')[1];
+                content.classList.toggle('active');
+                if (content.classList.contains('active')) { svg.style.transform = 'rotate(180deg)'; } else { svg.style.transform = 'rotate(0deg)'; }
+            });
+            document.getElementById('btnAccordionLixeiraNormal').addEventListener('click', function() {
+                const content = document.getElementById('containerLixeiraNormal');
+                const svg = this.querySelectorAll('svg')[1];
+                content.classList.toggle('active');
+                if (content.classList.contains('active')) { svg.style.transform = 'rotate(180deg)'; } else { svg.style.transform = 'rotate(0deg)'; }
+            });
+            document.getElementById('btnAccordionRankingFesta').addEventListener('click', function() {
+                const content = document.getElementById('rankingSetoresFesta');
+                const svg = this.querySelector('svg');
+                content.classList.toggle('active');
+                if (content.classList.contains('active')) { svg.style.transform = 'rotate(180deg)'; } else { svg.style.transform = 'rotate(0deg)'; }
+            });
+            document.getElementById('btnAccordionLixeiraFesta').addEventListener('click', function() {
+                const content = document.getElementById('containerLixeiraFesta');
+                const svg = this.querySelectorAll('svg')[1];
+                content.classList.toggle('active');
+                if (content.classList.contains('active')) { svg.style.transform = 'rotate(180deg)'; } else { svg.style.transform = 'rotate(0deg)'; }
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    fecharModal();
+                    fecharFichaColaborador();
+                    fecharModalConfig();
+                }
+            });
+        });
+        function abrirModal(url, isVideo = false) { 
+            const img = document.getElementById('modalImg');
+            const vid = document.getElementById('modalVid');
+            if(isVideo) {
+                img.style.display = 'none'; vid.style.display = 'block'; vid.src = url; vid.play();
+            } else {
+                vid.style.display = 'none'; vid.pause(); img.style.display = 'block'; img.src = url;
+            }
+            document.getElementById('modalVerFoto').style.display = 'flex'; 
+        }
+        function fecharModal() { 
+            document.getElementById('modalVerFoto').style.display = 'none'; 
+            document.getElementById('modalVid').pause();
+        }
+        function fecharModalConfig() {
+            document.getElementById('modalConfigCom').style.display = 'none';
+        }
+        function fecharFichaColaborador() {
+            document.getElementById('modalFichaColaborador').style.display = 'none';
+        }
+        function copiarTextoFicha(texto, btn) {
+            if (!texto || texto === 'Não informado' || texto === '-') return;
+            navigator.clipboard.writeText(texto).then(() => {
+                const original = btn.innerText;
+                btn.innerText = 'Copiado';
+                setTimeout(() => { btn.innerText = original; }, 1500);
+            });
+        }
+</script>
 </head>
 <body>
-
-    <button id="btnFullscreen">Tela Cheia</button>
-
-    <div id="viewportWrapper">
-        <div class="tv-scale-box" id="tvScaleBox">
-            <img id="bgImg" class="camada-fundo" src="IMG%20Tardezinha/bg%20Tardezinha.png" alt="Fundo Tardezinha">
-            
-            <div class="camada-fotos">
-                <img id="fotoA" class="foto-display" src="" alt="">
-                <img id="fotoB" class="foto-display" src="" alt="">
-            </div>
-            
-            <img id="overlayImg" class="camada-sobreposicao" src="IMG%20Tardezinha/Mascara%20Tardezinha.png" alt="Máscara Tardezinha">
-            
-            <div id="camadaMosaico">
-                <img id="logoMosaico" src="https://i.ibb.co/Pvv0JG03/logo-tardezinha.png" alt="Logo Tardezinha">
-                <div id="mosaicoCardsContainer"></div>
-            </div>
-
-            <div id="numeroDiscreto" style="opacity: 0;"></div>
-            <div id="barraProgressoContainer"><div id="barraProgresso"></div></div>
-
-            <div id="camadaVideoLoop">
-                <video id="videoLoopPlayer" autoplay loop muted playsinline preload="auto"></video>
-            </div>
-            
-            <div id="aguardando">Aguardando fotos...</div>
+    <div id="loginOverlay">
+        <div class="login-box">
+            <h2>Acesso Restrito</h2>
+            <input type="text" id="loginUser" placeholder="Usuário" onkeydown="if(event.key === 'Enter') verificarLogin();">
+            <input type="password" id="loginPass" placeholder="Senha" onkeydown="if(event.key === 'Enter') verificarLogin();">
+            <button id="btnEntrar" onclick="verificarLogin()">Acessar Moderação</button>
         </div>
+    </div>
+    
+    <div id="modalConfigCom">
+        <div class="config-box">
+            <h3 id="tituloModalConfig">Configurar Comunicado</h3>
+            <label style="margin-top: 10px; font-size: 13px; color: #f1c40f;">ONDE EXIBIR?</label>
+            <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; align-items: center;">
+                <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; color: white;">
+                    <input type="checkbox" id="chkCorredor" checked style="width: auto; margin: 0;"> Ponto 1
+                </label>
+                <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; color: white;">
+                    <input type="checkbox" id="chkPonto2" style="width: auto; margin: 0;"> Ponto 2
+                </label>
+                <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; color: white;">
+                    <input type="checkbox" id="chkRefeitorio" style="width: auto; margin: 0;"> TV Refeitório
+                </label>
+            </div>
+            <label>Nome / Título:</label>
+            <input type="text" id="confNome" placeholder="Ex: Aviso Feriado (Interno)">
+            <label>Início - Data e Hora (Opcional):</label>
+            <div style="display: flex; gap: 8px; margin-bottom: 15px;">
+                <input type="date" id="confInicio" style="margin-bottom: 0; flex: 1.3;">
+                <input type="time" id="confHoraInicio" style="margin-bottom: 0; flex: 1;">
+            </div>
+            <label>Fim - Data e Hora (Opcional):</label>
+            <div style="display: flex; gap: 8px; margin-bottom: 15px;">
+                <input type="date" id="confFim" style="margin-bottom: 0; flex: 1.3;">
+                <input type="time" id="confHoraFim" style="margin-bottom: 0; flex: 1;">
+            </div>
+            <div id="linhaTempo">
+                <label>Tempo de Exibição na TV:</label>
+                <select id="confTempo">
+                    <option value="5000">5 segundos</option>
+                    <option value="10000">10 segundos</option>
+                    <option value="15000" selected>15 segundos</option>
+                    <option value="20000">20 segundos</option>
+                </select>
+            </div>
+            <button class="btn-salvar-config" id="btnSalvarConfig">Salvar e Concluir</button>
+            <button class="btn-cancelar-config" onclick="fecharModalConfig()">Cancelar</button>
+        </div>
+    </div>
+
+    <div id="modalFichaColaborador" onclick="if(event.target === this) fecharFichaColaborador()">
+        <div class="ficha-box">
+            <div class="ficha-topo">
+                <h3 id="tituloFichaColaborador">Ficha do Colaborador</h3>
+                <button class="btn-fechar-ficha" onclick="fecharFichaColaborador()">&times;</button>
+            </div>
+            <div id="conteudoFichaColaborador"></div>
+            <button class="btn-fechar-ficha-rodape" onclick="fecharFichaColaborador()">Fechar Ficha</button>
+        </div>
+    </div>
+    
+    <div id="painelPrincipal">
+        <button id="btnLogout" onclick="fazerLogout()">Sair (Logout)</button>
+        <h1 id="tituloPrincipal">Moderação TV FCV</h1>
+        <p id="subtituloPrincipal">Gerencie os comunicados e as mídias da TV.</p>
+
+        <div id="secaoFesta" class="secao-admin">
+            
+            <div class="glass-panel painel-controle-festa" style="max-width: 800px; margin: 0 auto 25px auto;">
+                <div class="controle-tempo-box">
+                    <label>Tempo das Fotos (LED):</label>
+                    <select id="selectTempoFesta" style="padding: 10px; border-radius: 6px; background: #1a1a2e; color: white; border: 1px solid #0f3460; font-family: 'Montserrat', sans-serif; cursor: pointer; outline: none; width: 100%;">
+                        <option value="5000">5 segundos</option>
+                        <option value="10000">10 segundos</option>
+                        <option value="15000" selected>15 segundos</option>
+                        <option value="20000">20 segundos</option>
+                    </select>
+                </div>
+                <div class="controle-tempo-box">
+                    <label>Tempo do Mosaico (15 fotos):</label>
+                    <select id="selectTempoMosaico" style="padding: 10px; border-radius: 6px; background: #1a1a2e; color: white; border: 1px solid #0f3460; font-family: 'Montserrat', sans-serif; cursor: pointer; outline: none; width: 100%;">
+                        <option value="10000">10 segundos</option>
+                        <option value="15000" selected>15 segundos</option>
+                        <option value="20000">20 segundos</option>
+                        <option value="30000">30 segundos</option>
+                    </select>
+                </div>
+                <div class="controle-moderacao-box">
+                    <span>Máscara sem QR</span>
+                    <label class="ios-switch ios-switch-sm">
+                        <input type="checkbox" id="chkMascaraSemQr">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div class="controle-moderacao-box">
+                    <span>Moderação</span>
+                    <label class="ios-switch ios-switch-sm">
+                        <input type="checkbox" id="chkModeracaoFesta" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div class="painel-video-loop-festa">
+                    <div class="video-loop-info">
+                        <label>Vídeo Especial em Loop (Pausa Fotos)</label>
+                        <span>Ao ativar, o telão pausa onde parou e roda o vídeo escolhido em loop até desligar.</span>
+                    </div>
+                    <div class="video-loop-controles">
+                        <select id="selectVideoLoopFesta">
+                            <option value="logos" selected>Logos FCV</option>
+                            <option value="institucional">Institucional FCV</option>
+                        </select>
+                        <label class="ios-switch ios-switch-sm" title="Ativar/Desativar Vídeo em Loop">
+                            <input type="checkbox" id="chkVideoLoopFesta">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-panel" style="max-width: 800px; margin: 0 auto 25px auto;">
+                <h3>Lista de Convidados / Colaboradores (CSV)</h3>
+                <div class="upload-row" style="margin-bottom: 8px;">
+                    <label>Selecione o arquivo CSV (Nome, Matrícula, CPF, Setor, Acompanhante, Instagram):</label>
+                    <input type="file" id="inputCsvConvidadosFesta" accept=".csv,text/csv" style="background:#1a1a2e; border:1px solid #0f3460; color:white; padding:10px; border-radius:6px; width:100%; font-family:'Montserrat', sans-serif; box-sizing:border-box;">
+                </div>
+                <div class="csv-opcoes-row">
+                    <label class="csv-radio-label">
+                        <input type="radio" name="modoCsvFesta" value="substituir" checked>
+                        Substituir lista atual
+                    </label>
+                    <label class="csv-radio-label">
+                        <input type="radio" name="modoCsvFesta" value="incluir">
+                        Incluir na lista atual
+                    </label>
+                </div>
+                <button class="btn-upload" style="background:#16a085; width:100%;" id="btnImportarCsvFesta">Processar e Salvar CSV</button>
+                <p id="lblStatusCsvFesta" style="font-size: 11px; color: #2ecc71; margin: 10px 0 0 0; display: none;"></p>
+            </div>
+
+            <div class="painel-estatisticas" style="max-width: 800px;">
+                <div class="estatisticas-linha">
+                    <span class="contador-total">Total Enviadas: <span id="lblTotalFesta">0</span></span>
+                    <span class="contador-pendentes">Aguardando: <span id="lblPendentesFesta">0</span></span>
+                    <span class="contador-aprovadas">No Telão: <span id="lblAprovadasFesta">0</span></span>
+                </div>
+                <div class="ranking-container">
+                    <div class="accordion-header" id="btnAccordionRankingFesta">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        Top Setores Engajados (Festa)
+                    </div>
+                    <div id="rankingSetoresFesta" class="ranking-lista accordion-content">
+                        <span style='color:#7f8c8d; font-size:12px;'>Calculando...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-panel" style="max-width: 800px; margin: 0 auto 25px auto;">
+                <h3>Textos do Aplicativo (Celular)</h3>
+                <div class="upload-row">
+                    <label>Nome da Ação (Título):</label>
+                    <input type="text" id="inpTituloFesta" placeholder="Ex: Tardezinha FCV 2026" style="background:#1a1a2e; border:1px solid #0f3460; color:white; padding:10px; border-radius:6px; width:100%; font-family:'Montserrat', sans-serif; box-sizing:border-box;">
+                </div>
+                <div class="upload-row">
+                    <label>Subtítulo:</label>
+                    <input type="text" id="inpSubtituloFesta" placeholder="Ex: Tire sua foto ao vivo para o Telão da Festa!" style="background:#1a1a2e; border:1px solid #0f3460; color:white; padding:10px; border-radius:6px; width:100%; font-family:'Montserrat', sans-serif; box-sizing:border-box;">
+                </div>
+                <div class="upload-row">
+                    <label>Aviso / Mensagem de Privacidade:</label>
+                    <input type="text" id="inpAvisoFesta" placeholder="Ex: Suas fotos aparecerão ao vivo no painel..." style="background:#1a1a2e; border:1px solid #0f3460; color:white; padding:10px; border-radius:6px; width:100%; font-family:'Montserrat', sans-serif; box-sizing:border-box;">
+                </div>
+                <div style="display:flex; gap:15px; align-items: center; margin-bottom: 15px; width: 100%;">
+                    <div style="flex:1;">
+                        <label style="font-size:12px; color:#bdc3c7; font-weight:600; display:block; margin-bottom:5px; text-align:left;">Ramal para Dúvidas:</label>
+                        <input type="text" id="inpRamalFesta" placeholder="Ex: 7849" style="background:#1a1a2e; border:1px solid #0f3460; color:white; padding:10px; border-radius:6px; width:100%; font-family:'Montserrat', sans-serif; box-sizing:border-box;">
+                    </div>
+                    <div style="display:flex; flex-direction:column; align-items:center;">
+                        <label style="font-size:12px; color:#bdc3c7; font-weight:600; margin-bottom:5px;">Exibir Ramal?</label>
+                        <label class="ios-switch"><input type="checkbox" id="chkExibirRamal" checked><span class="slider"></span></label>
+                    </div>
+                </div>
+                <button class="btn-upload" style="background:#e94560; width:100%;" id="btnSalvarTextosFesta">Salvar Textos</button>
+                <p id="lblStatusTextos" style="font-size: 11px; color: #2ecc71; margin: 10px 0 0 0; display: none;">Textos atualizados com sucesso!</p>
+            </div>
+
+            <h2 class="titulo-festa">Aguardando Aprovação (<span id="countPendentesFesta">0</span>)</h2>
+            <div class="grid-fotos" id="listaPendentesFesta" style="max-width: 800px; margin: 0 auto;"></div>
+            
+            <h2 class="titulo-festa" style="color: #2ecc71;">Fotos no Telão (<span id="countAprovadasFesta">0</span>)</h2>
+            <div class="grid-fotos" id="listaAprovadasFesta" style="max-width: 800px; margin: 0 auto;"></div>
+
+            <h2 class="titulo-festa" style="color: #3498db;">Engajamento e Listagem de Participantes</h2>
+            <div class="analytics-festa-box">
+                <div class="analytics-header">
+                    <h3>Indicadores de Participação da Festa</h3>
+                    <button class="btn-exportar-csv" id="btnExportarCsvFesta">Exportar Listagem CSV</button>
+                </div>
+
+                <div class="kpi-grid-festa">
+                    <div class="kpi-card-festa">
+                        <span class="kpi-valor" id="kpiFotosValidasFesta">0</span>
+                        <span class="kpi-label">Fotos Válidas</span>
+                    </div>
+                    <div class="kpi-card-festa">
+                        <span class="kpi-valor" id="kpiParticipantesUnicosFesta" style="color:#f1c40f;">0</span>
+                        <span class="kpi-label">Participantes Únicos</span>
+                    </div>
+                    <div class="kpi-card-festa">
+                        <span class="kpi-valor" id="kpiTotalMarcacoesFesta" style="color:#1abc9c;">0</span>
+                        <span class="kpi-label">Pessoas Marcadas</span>
+                    </div>
+                    <div class="kpi-card-festa">
+                        <span class="kpi-valor" id="kpiSetoresAtivosFesta" style="color:#5dade2;">0</span>
+                        <span class="kpi-label">Setores Ativos</span>
+                    </div>
+                </div>
+
+                <div class="chart-controls-row">
+                    <span>Gráfico dos Setores Mais Engajados</span>
+                    <div class="chart-toggle-group">
+                        <button type="button" class="btn-chart-mode ativo" id="btnModoGraficoEnvios" onclick="alternarModoGraficoFesta('envios')">Fotos Enviadas</button>
+                        <button type="button" class="btn-chart-mode" id="btnModoGraficoTotal" onclick="alternarModoGraficoFesta('total')">Envios + Marcados</button>
+                    </div>
+                </div>
+                <div class="chart-wrapper-festa" id="wrapperGraficoSetoresFesta">
+                    <canvas id="canvasGraficoSetoresFesta"></canvas>
+                </div>
+
+                <div class="filtros-participantes">
+                    <input type="text" id="buscaParticipanteFesta" placeholder="Buscar por nome, matrícula, CPF, setor, acompanhante, @ ou IP...">
+                    <select id="filtroTipoParticipanteFesta">
+                        <option value="todos">Todos os Participantes</option>
+                        <option value="enviou">Enviaram Foto</option>
+                        <option value="apenas_marcado">Apenas Marcados</option>
+                        <option value="marcou">Marcaram Colegas</option>
+                        <option value="lista_csv">Da Lista CSV</option>
+                    </select>
+                    <select id="filtroSetorParticipanteFesta">
+                        <option value="todos">Todos os Setores</option>
+                    </select>
+                </div>
+
+                <div class="tabela-participantes-wrap">
+                    <table class="tabela-participantes">
+                        <thead>
+                            <tr>
+                                <th>Participante</th>
+                                <th>Matrícula / CPF</th>
+                                <th>Setor</th>
+                                <th>Acompanhante</th>
+                                <th>Enviadas</th>
+                                <th>Marcado</th>
+                                <th>Ficha</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyParticipantesFesta">
+                            <tr><td colspan="7" style="text-align:center; color:#7f8c8d; padding:16px;">Carregando participantes...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div style="max-width: 800px; width: 100%; border-top: 1px dashed #7f8c8d; margin: 25px auto 0 auto; padding-top: 15px;">
+                <div class="accordion-header" id="btnAccordionLixeiraFesta" style="font-size: 16px; color: #e74c3c;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                    Lixeira (Fotos Excluídas)
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left: 5px;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </div>
+                <div id="containerLixeiraFesta" class="accordion-content">
+                    <div class="grid-fotos" id="listaLixeiraFesta" style="width: 100%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="secaoNormal" class="secao-admin">
+            <h2 class="comunicado-titulo">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                Mural de Comunicados
+            </h2>
+            <div class="painel-comunicados">
+                <div class="col-com">
+                    <span style="font-size: 12px; font-weight: bold; color: #ffffff;">Recados em Texto</span>
+                    <input type="text" id="inputComunicadoTxt" placeholder="Digite um recado curto...">
+                    <button class="btn-texto" id="btnAddComTxt">Configurar e Publicar</button>
+                </div>
+                <div class="col-com col-divisor">
+                    <span style="font-size: 12px; font-weight: bold; color: #ffffff;">Mídia (Imagem ou Vídeo MP4)</span>
+                    <input type="file" id="inputComunicadoImg" accept="image/*,video/mp4,video/quicktime" style="display:none;">
+                    <button class="btn-arte" id="btnSelectComImg">Escolher Arquivo</button>
+                    <button class="btn-enviar-arte" id="btnUploadComImg">Configurar e Enviar Mídia</button>
+                </div>
+            </div>
+            <div class="lista-comunicados" id="listaComunicados"></div>
+            
+            <h2>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                Controles Especiais das TV´s
+            </h2>
+            <div class="glass-panel">
+                <div class="text-left">
+                    <h3>Ativar MODO FESTA para Colaboradores</h3>
+                    <p>Muda o site de envios do celular para o tema Festa de Fim de Ano FCV.</p>
+                </div>
+                <label class="ios-switch">
+                    <input type="checkbox" id="toggleModoFestaApp">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="glass-panel">
+                <div class="text-left" style="width: 100%;">
+                    <h3>Link do Cardápio</h3>
+                    <p>O que aparece como padrão no refeitório (link de página ou link direto da foto).</p>
+                    <input type="text" id="inputLinkCardapio" placeholder="http://fcvconnect/fcvnow/cardapio/semana" style="width: 100%; padding: 8px; margin-top: 8px; border-radius: 6px; border: 1px solid #7f8c8d; background: #2c3e50; color: white; box-sizing: border-box;">
+                    <button id="btnSalvarCardapio" style="background: #2ecc71; color: white; border: none; padding: 8px 15px; border-radius: 4px; margin-top: 5px; font-weight: bold; cursor: pointer; font-size: 11px;">Atualizar Link</button>
+                </div>
+            </div>
+            <div class="glass-panel">
+                <div class="text-left">
+                    <h3>Previsão do Tempo (Ponto 1)</h3>
+                    <p>Exibir tela de clima no ciclo principal.</p>
+                </div>
+                <label class="ios-switch">
+                    <input type="checkbox" id="toggleClima" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="glass-panel">
+                <div class="text-left">
+                    <h3>Previsão do Tempo (Ponto 2)</h3>
+                    <p>Exibir tela de clima na TV Ponto 2.</p>
+                </div>
+                <label class="ios-switch">
+                    <input type="checkbox" id="toggleClimaPonto2" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+            
+            <div class="glass-panel">
+                <div class="text-left">
+                    <h3>Fundo Animado do Clima</h3>
+                    <p>Automático pela previsão ou forçar para testes.</p>
+                </div>
+                <select id="selectClimaManual" style="padding: 8px; border-radius: 6px; background: #2c3e50; color: white; border: 1px solid #7f8c8d; font-family: 'Montserrat', sans-serif; cursor: pointer; outline: none;">
+                    <option value="auto" selected>Automático (Previsão do Dia)</option>
+                    <option value="sol">Sol</option>
+                    <option value="parc_nublado">Parcialmente Nublado</option>
+                    <option value="nublado">Nublado</option>
+                    <option value="chuva">Chuva</option>
+                    <option value="tempestade">Tempestade</option>
+                </select>
+            </div>
+
+            <div class="glass-panel">
+                <div class="text-left">
+                    <h3>Ação Dia das Crianças (TV)</h3>
+                    <p>Retomar o carrossel de fotos no ciclo da TV.</p>
+                </div>
+                <label class="ios-switch">
+                    <input type="checkbox" id="toggleFotos">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="glass-panel">
+                <div class="text-left">
+                    <h3>Efeito de Transição</h3>
+                    <p>Animação de troca de tela.</p>
+                </div>
+                <select id="selectTransicao" style="padding: 8px; border-radius: 6px; background: #2c3e50; color: white; border: 1px solid #7f8c8d; font-family: 'Montserrat', sans-serif; cursor: pointer; outline: none;">
+                    <option value="fade">Suave</option>
+                    <option value="slide">Deslizar para Direita</option>
+                    <option value="zoom">Aproximação</option>
+                </select>
+            </div>
+            <div class="painel-estatisticas">
+                <div class="estatisticas-linha">
+                    <span class="contador-total">Total Enviadas: <span id="lblTotal">0</span></span>
+                    <span class="contador-pendentes">Aguardando: <span id="lblPendentes">0</span></span>
+                    <span class="contador-aprovadas">Aprovadas: <span id="lblAprovadas">0</span></span>
+                </div>
+                <div class="ranking-container">
+                    <div class="accordion-header" id="btnAccordionRanking">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        Top Setores Engajados
+                    </div>
+                    <div id="rankingSetores" class="ranking-lista accordion-content">
+                        <span style='color:#7f8c8d; font-size:12px;'>Calculando...</span>
+                    </div>
+                </div>
+            </div>
+            <h2>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                Aguardando Aprovação
+            </h2>
+            <div class="grid-fotos" id="listaPendentes"></div>
+            
+            <div style="width: 100%; border-top: 1px dashed #7f8c8d; margin-top: 25px; padding-top: 15px;">
+                <div class="accordion-header" id="btnAccordionGaleria" style="font-size: 16px; color: #2ecc71;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect><polyline points="17 2 12 7 7 2"></polyline></svg>
+                    Fotos na Galeria (Aprovadas)
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left: 5px;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </div>
+                <div id="containerGaleria" class="accordion-content">
+                    <div class="grid-fotos" id="listaAprovadas" style="width: 100%;"></div>
+                </div>
+            </div>
+
+            <div style="width: 100%; border-top: 1px dashed #7f8c8d; margin-top: 25px; padding-top: 15px;">
+                <div class="accordion-header" id="btnAccordionLixeiraNormal" style="font-size: 16px; color: #e74c3c;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                    Lixeira (Fotos Excluídas)
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left: 5px;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </div>
+                <div id="containerLixeiraNormal" class="accordion-content">
+                    <div class="grid-fotos" id="listaLixeiraNormal" style="width: 100%;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="modalVerFoto" onclick="if(event.target === this) fecharModal()">
+        <span class="fechar-modal" onclick="fecharModal()">&times;</span>
+        <img id="modalImg" src="" alt="Foto Ampliada">
+        <video id="modalVid" controls></video>
+    </div>
+    
+    <div class="rodape-assinatura" style="display:flex; justify-content:center; margin-top: 30px; margin-bottom: 20px;">
+        <a href="https://www.instagram.com/althierestm" target="_blank">
+            <img src="MKTFCV.png" alt="MKT FCV" style="width: 130px; opacity: 0.5; transition: opacity 0.3s;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.5">
+        </a>
     </div>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
-        import { getFirestore, collection, query, where, onSnapshot, doc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+        import { getFirestore, collection, query, where, onSnapshot, doc, updateDoc, deleteDoc, addDoc, setDoc, serverTimestamp, runTransaction, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
         const firebaseConfig = {
             apiKey: "AIzaSyB8ZK0jSY-1E9y90TLfznxi9PI8mf_bJuc",
             authDomain: "festadafirmafcv.firebaseapp.com",
@@ -384,587 +798,1519 @@
         };
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
-        const URL_MASCARA_PADRAO = "IMG%20Tardezinha/Mascara%20Tardezinha.png";
-        const URL_MASCARA_SEM_QR_PADRAO = "https://raw.githubusercontent.com/althierestm/TVInterativa-FCV/main/IMG%20Tardezinha/Mascara%20Tardezinha%20sem%20qr%20code.png";
+        const IMGBB_API_KEY = "a8b17799405822068a6389791f779472"; 
+        const WORKER_UPLOAD_URL = "https://tvfcv-upload.althierestm.workers.dev";
+        const URL_MASCARA_SEM_QR = "https://raw.githubusercontent.com/althierestm/TVInterativa-FCV/main/IMG%20Tardezinha/Mascara%20Tardezinha%20sem%20qr%20code.png";
         const URL_VIDEO_LOGOS_FCV = "https://pub-01945466731b49d39a7c45a5d9177a1c.r2.dev/videos/1797014674214-Logos_FCV_2026_-_Tel_o_Anima__o_-_2026.mp4";
         const URL_VIDEO_INSTITUCIONAL_FCV = "https://pub-01945466731b49d39a7c45a5d9177a1c.r2.dev/videos/1797014589977-50mb_-_tel_o_-_Institucional_-_Tardezinha_da_FCV.mp4";
-        const btnFullscreen = document.getElementById('btnFullscreen');
-        btnFullscreen.addEventListener('click', () => {
-            if (!document.fullscreenElement) {
-                document.documentElement.requestFullscreen().catch(err => console.log(err));
-            }
-        });
-        document.addEventListener('fullscreenchange', () => {
-            btnFullscreen.style.display = document.fullscreenElement ? 'none' : 'block';
-        });
-        const scaleBox = document.getElementById('tvScaleBox');
-        function ajustarEscala() {
-            const scaleX = window.innerWidth / 1080;
-            const scaleY = window.innerHeight / 1620;
-            const scale = Math.min(scaleX, scaleY);
-            scaleBox.style.transform = `translate(-50%, -50%) scale(${scale})`;
+        let inscricoesGlobais = [];
+        function limparInscricoes() {
+            inscricoesGlobais.forEach(unsub => unsub());
+            inscricoesGlobais = [];
         }
-        window.addEventListener('resize', ajustarEscala);
-        ajustarEscala();
-        const overlayImg = document.getElementById('overlayImg');
-        const fotoA = document.getElementById('fotoA');
-        const fotoB = document.getElementById('fotoB');
-        const camadaMosaico = document.getElementById('camadaMosaico');
-        const mosaicoCardsContainer = document.getElementById('mosaicoCardsContainer');
-        const aguardando = document.getElementById('aguardando');
-        const barraProgresso = document.getElementById('barraProgresso');
-        const numeroDiscreto = document.getElementById('numeroDiscreto');
-        const camadaVideoLoop = document.getElementById('camadaVideoLoop');
-        const videoLoopPlayer = document.getElementById('videoLoopPlayer');
-        let fotosAtivas = [];
-        let idsConhecidos = new Set();
-        let filaPrioritaria = [];
-        let idsFuraFilaExibidos = new Set();
-        let indiceNormal = -1;
-        let slotAtual = null;
-        let timerLoop = null;
-        let tempoExibicao = 15000;
-        let tempoMosaico = 15000;
-        let contadorCicloMosaico = 0;
-        let primeiraCarga = true;
-        let modoExibicaoAtual = null;
-        let inicioExibicaoAtual = 0;
-        let duracaoExibicaoAtual = 15000;
-        let mascaraSemQrAtiva = false;
-        let urlMascaraSemQrConfig = URL_MASCARA_SEM_QR_PADRAO;
-
-        let videoLoopAtivo = false;
-        let urlVideoLoopAtual = URL_VIDEO_LOGOS_FCV;
-        let tempoRestantePausadoMs = null;
-
-        function resolverUrlVideoLoop(data) {
-            if (data && typeof data.video_loop_url === 'string' && data.video_loop_url.trim() !== '') {
-                return data.video_loop_url.trim();
-            }
-            if (data && data.video_loop_modo === 'institucional') {
-                return URL_VIDEO_INSTITUCIONAL_FCV;
-            }
-            return URL_VIDEO_LOGOS_FCV;
+        function escapeHtml(valor) {
+            if (valor === null || valor === undefined) return "";
+            return String(valor)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
         }
+        function formatarInstagram(valor) {
+            if (!valor) return "";
+            const limpo = String(valor).trim().replace(/^@+/, "").trim();
+            if (!limpo) return "";
+            return `@${limpo}`;
+        }
+        function extrairInstagramDados(dados) {
+            if (!dados) return "";
+            return formatarInstagram(
+                dados.instagram ||
+                dados.arroba ||
+                dados.rede_social ||
+                dados.ig ||
+                ""
+            );
+        }
+        function formatarIdentificacao(dados) {
+            const mat = dados.matricula ? String(dados.matricula).trim() : "";
+            const cpf = dados.cpf ? String(dados.cpf).trim() : "";
+            if (mat && cpf) return `Mat. ${mat} • CPF ${cpf}`;
+            if (mat) return `Mat. ${mat}`;
+            if (cpf) return `CPF ${cpf}`;
+            return dados.tipo_participante === "acompanhante" ? "Acompanhante" : "Colaborador";
+        }
+        function normalizarChaveTexto(txt) {
+            return String(txt || "")
+                .trim()
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/[^a-z0-9\s]/g, "")
+                .replace(/\s+/g, " ");
+        }
+        function extrairTimestampMs(dados) {
+            const bruto = dados.timestamp || dados.data_envio || dados.criado_em || dados.createdAt || dados.dataHora;
+            if (!bruto) return 0;
+            if (typeof bruto === "object" && typeof bruto.toMillis === "function") return bruto.toMillis();
+            if (typeof bruto === "object" && typeof bruto.seconds === "number") return bruto.seconds * 1000;
+            if (typeof bruto === "number") return bruto < 1e12 ? bruto * 1000 : bruto;
+            if (typeof bruto === "string") {
+                const parsed = Date.parse(bruto);
+                return isNaN(parsed) ? 0 : parsed;
+            }
+            return 0;
+        }
+        function parsearCsvLinha(linha, separador) {
+            const campos = [];
+            let atual = "";
+            let entreAspas = false;
+            for (let i = 0; i < linha.length; i++) {
+                const ch = linha[i];
+                if (ch === '"') {
+                    if (entreAspas && linha[i + 1] === '"') {
+                        atual += '"';
+                        i++;
+                    } else {
+                        entreAspas = !entreAspas;
+                    }
+                } else if (ch === separador && !entreAspas) {
+                    campos.push(atual.trim());
+                    atual = "";
+                } else {
+                    atual += ch;
+                }
+            }
+            campos.push(atual.trim());
+            return campos;
+        }
+        function parsearCsvConvidados(textoCsv) {
+            const limpo = String(textoCsv || "").replace(/^﻿/, "").trim();
+            if (!limpo) return [];
+            const linhas = limpo.split(/
+?
+/).filter(l => l.trim() !== "");
+            if (linhas.length === 0) return [];
+            const primeiraLinha = linhas[0];
+            const sep = (primeiraLinha.split(";").length - 1) >= (primeiraLinha.split(",").length - 1) ? ";" : ",";
+            const colunas = parsearCsvLinha(primeiraLinha, sep);
+            const colNorm = colunas.map(c => normalizarChaveTexto(c));
+            const acharIndice = (nomesPossiveis, fallbackIdx) => {
+                for (const alvo of nomesPossiveis) {
+                    const idxExact = colNorm.findIndex(k => k === alvo);
+                    if (idxExact !== -1) return idxExact;
+                }
+                for (const alvo of nomesPossiveis) {
+                    const idx = colNorm.findIndex(k => k.includes(alvo));
+                    if (idx !== -1) return idx;
+                }
+                return fallbackIdx;
+            };
+            const temCabecalho = colNorm.some(k =>
+                k.includes("nome") || k.includes("colaborador") || k.includes("convidado") ||
+                k.includes("matricula") || k.includes("cpf") || k.includes("setor") ||
+                k.includes("acompanhante") || k.includes("instagram") || k.includes("arroba") || k.includes("ig") ||
+                k.includes("confirmacao") || k.includes("presenca") || k.includes("data")
+            );
+            const idxNome = acharIndice(["nome completo", "nome", "colaborador", "convidado", "funcionario", "participante"], 0);
+            const idxDataConfirmacao = acharIndice(["confirmacao", "presenca", "data_confirmacao", "confirmou", "data", "carimbo"], -1);
+            const idxCpf = acharIndice(["cpf", "documento"], -1);
+            const idxMatricula = acharIndice(["matricula", "mat", "registro"], -1);
+            const idxSetor = acharIndice(["setor", "departamento", "area", "unidade"], -1);
+            const idxAcompanhante = acharIndice(["acompanhante", "nome do acompanhante", "nome acompanhante", "conjuge", "convidado_extra", "parceiro", "acompanhante_nome"], -1);
+            const idxInstagram = acharIndice(["instagram", "arroba", "ig", "rede_social", "social"], -1);
+            const inicioDados = temCabecalho ? 1 : 0;
 
-        let modoVideoLoopAtual = 'logos';
-        let somDesbloqueadoPorInteracao = false;
+            const ehDataHora = (v) => {
+                const s = String(v || "").trim();
+                return /^\d{1,2}\/\d{1,2}(\/\d{2,4})?(\s+\d{1,2}:\d{2}(:\d{2})?)?$/.test(s) ||
+                       /^\d{4}-\d{2}-\d{2}/.test(s);
+            };
+            const ehCpf = (v) => {
+                const s = String(v || "").trim();
+                if (ehDataHora(s)) return false;
+                const dig = s.replace(/\D/g, "");
+                return dig.length >= 10 && dig.length <= 14 && !/[a-zA-Z]/.test(s);
+            };
+            const ehMatriculaOuSetorCurto = (v) => {
+                const s = String(v || "").trim();
+                if (!s || ehDataHora(s) || ehCpf(s)) return false;
+                const dig = s.replace(/\D/g, "");
+                return dig.length >= 2 && dig.length <= 8 && !/[a-zA-ZÀ-ÿ]{3,}/.test(s);
+            };
+            const ehNomePessoa = (v) => {
+                const s = String(v || "").trim();
+                if (!s || ehDataHora(s) || ehCpf(s)) return false;
+                return /[a-zA-ZÀ-ÿ]/.test(s) && s.includes(" ");
+            };
+            const ehInstagramValor = (v) => {
+                const s = String(v || "").trim();
+                return s.startsWith("@") || /instagram\.com/i.test(s);
+            };
 
-        function marcarInteracaoAudio() {
-            somDesbloqueadoPorInteracao = true;
-            if (videoLoopAtivo && modoVideoLoopAtual === 'institucional') {
-                videoLoopPlayer.muted = false;
-                videoLoopPlayer.volume = 1.0;
-                const p = videoLoopPlayer.play();
-                if (p && typeof p.catch === 'function') p.catch(() => {});
+            const registros = [];
+            for (let i = inicioDados; i < linhas.length; i++) {
+                const cols = parsearCsvLinha(linhas[i], sep);
+                const nome = (cols[idxNome] || "").trim();
+                let dataConfirmacao = idxDataConfirmacao !== -1 ? (cols[idxDataConfirmacao] || "").trim() : "";
+                let cpf = idxCpf !== -1 ? (cols[idxCpf] || "").trim() : "";
+                let matricula = idxMatricula !== -1 ? (cols[idxMatricula] || "").trim() : "";
+                let setor = idxSetor !== -1 ? (cols[idxSetor] || "").trim() : "";
+                let acompanhante = idxAcompanhante !== -1 ? (cols[idxAcompanhante] || "").trim() : "";
+                let instagram = idxInstagram !== -1 ? (cols[idxInstagram] || "").trim() : "";
+
+                if (!temCabecalho) {
+                    const extras = cols.filter((_, idx) => idx !== idxNome);
+                    const usadas = new Set();
+                    extras.forEach((val, idx) => {
+                        if (!dataConfirmacao && ehDataHora(val)) {
+                            dataConfirmacao = val;
+                            usadas.add(idx);
+                        }
+                    });
+                    extras.forEach((val, idx) => {
+                        if (usadas.has(idx)) return;
+                        if (!cpf && ehCpf(val)) {
+                            cpf = val;
+                            usadas.add(idx);
+                        }
+                    });
+                    extras.forEach((val, idx) => {
+                        if (usadas.has(idx)) return;
+                        if (!matricula && ehMatriculaOuSetorCurto(val)) {
+                            matricula = val;
+                            usadas.add(idx);
+                        }
+                    });
+                    extras.forEach((val, idx) => {
+                        if (usadas.has(idx)) return;
+                        if (!instagram && ehInstagramValor(val)) {
+                            instagram = val;
+                            usadas.add(idx);
+                        }
+                    });
+                    const nomesRestantes = extras.filter((val, idx) => !usadas.has(idx) && ehNomePessoa(val));
+                    if (nomesRestantes.length > 0 && !acompanhante) {
+                        acompanhante = nomesRestantes[nomesRestantes.length - 1];
+                    }
+                    const outrosRestantes = extras.filter((val, idx) => !usadas.has(idx) && val && val !== acompanhante);
+                    if (!setor && outrosRestantes.length > 0) {
+                        setor = outrosRestantes[0];
+                    }
+                } else {
+                    if (ehDataHora(matricula)) {
+                        if (!dataConfirmacao) dataConfirmacao = matricula;
+                        matricula = "";
+                    }
+                    if (ehDataHora(cpf)) {
+                        if (!dataConfirmacao) dataConfirmacao = cpf;
+                        cpf = "";
+                    }
+                    if (ehDataHora(setor)) {
+                        if (!dataConfirmacao) dataConfirmacao = setor;
+                        setor = "";
+                    }
+                    if (ehDataHora(acompanhante)) {
+                        if (!dataConfirmacao) dataConfirmacao = acompanhante;
+                        acompanhante = "";
+                    }
+                    if (ehCpf(matricula) && !cpf) {
+                        cpf = matricula;
+                        matricula = "";
+                    }
+                    if (ehNomePessoa(cpf) && !acompanhante) {
+                        acompanhante = cpf;
+                        cpf = "";
+                    }
+                    if (ehNomePessoa(matricula) && !acompanhante) {
+                        acompanhante = matricula;
+                        matricula = "";
+                    }
+                    if (ehMatriculaOuSetorCurto(setor) && !matricula) {
+                        matricula = setor;
+                        setor = "";
+                    }
+                }
+
+                const instagramFmt = formatarInstagram(instagram);
+                if (!nome && !matricula && !cpf) continue;
+                registros.push({
+                    nome: nome || "Convidado sem nome",
+                    matricula,
+                    cpf,
+                    setor,
+                    acompanhante,
+                    data_confirmacao: dataConfirmacao,
+                    instagram: instagramFmt,
+                    chave_busca: normalizarChaveTexto(`${nome} ${matricula} ${cpf} ${setor} ${acompanhante} ${dataConfirmacao} ${instagramFmt}`),
+                    atualizado_em: serverTimestamp()
+                });
+            }
+            return registros;
+        }
+        async function sincronizarContadorServidor(colecaoAlvo, fotosListas) {
+            let maiorFila = 0;
+            fotosListas.forEach(lista => {
+                lista.forEach(item => {
+                    const num = Number(item.numeroFila) || 0;
+                    if (num > maiorFila) maiorFila = num;
+                });
+            });
+            if (maiorFila <= 0) return;
+            const contadorRef = doc(db, "contadores_fila", colecaoAlvo);
+            try {
+                await runTransaction(db, async (transaction) => {
+                    const snap = await transaction.get(contadorRef);
+                    const atual = snap.exists() ? (Number(snap.data().ultimo) || 0) : 0;
+                    if (maiorFila > atual) {
+                        transaction.set(contadorRef, {
+                            ultimo: maiorFila,
+                            atualizado_em: serverTimestamp()
+                        }, { merge: true });
+                    }
+                });
+            } catch (e) {
+                console.error(e);
             }
         }
-
-        document.addEventListener('pointerdown', marcarInteracaoAudio, { passive: true });
-        document.addEventListener('keydown', marcarInteracaoAudio, { passive: true });
-
-        function tocarComAudioSeInstitucional() {
-            const deveTerAudio = modoVideoLoopAtual === 'institucional';
-            videoLoopPlayer.loop = true;
-            if (!deveTerAudio) {
-                videoLoopPlayer.muted = true;
-                videoLoopPlayer.volume = 0;
-                const p = videoLoopPlayer.play();
-                if (p && typeof p.catch === 'function') p.catch(() => {});
-                return;
+        function formatarDataHoraFesta(dados) {
+            const bruto = dados.timestamp || dados.data_envio || dados.criado_em || dados.createdAt || dados.dataHora;
+            if (!bruto) return "Não registrado";
+            let dataObj = null;
+            if (typeof bruto === "object" && typeof bruto.toDate === "function") {
+                dataObj = bruto.toDate();
+            } else if (typeof bruto === "object" && typeof bruto.seconds === "number") {
+                dataObj = new Date(bruto.seconds * 1000);
+            } else if (typeof bruto === "number") {
+                dataObj = new Date(bruto < 1e12 ? bruto * 1000 : bruto);
+            } else if (typeof bruto === "string") {
+                const parsed = new Date(bruto);
+                if (!isNaN(parsed.getTime())) dataObj = parsed;
+                else return bruto;
             }
-
-            videoLoopPlayer.muted = false;
-            videoLoopPlayer.volume = 1.0;
-            const playPromise = videoLoopPlayer.play();
-            if (playPromise && typeof playPromise.catch === 'function') {
-                playPromise.catch(() => {
-                    videoLoopPlayer.muted = true;
-                    videoLoopPlayer.volume = 0;
-                    const fallback = videoLoopPlayer.play();
-                    if (fallback && typeof fallback.catch === 'function') {
-                        fallback.catch(() => {});
+            if (!dataObj || isNaN(dataObj.getTime())) return "Não registrado";
+            return dataObj.toLocaleString("pt-BR", {
+                day: "2-digit", month: "2-digit", year: "numeric",
+                hour: "2-digit", minute: "2-digit", second: "2-digit"
+            });
+        }
+        function extrairMarcadosFesta(dados) {
+            const resultado = [];
+            if (typeof dados.quem_na_foto === "string" && dados.quem_na_foto.trim() !== "") {
+                dados.quem_na_foto.split(",").forEach(parte => {
+                    const nomeLimpo = parte.trim();
+                    if (nomeLimpo) {
+                        resultado.push({ nome: nomeLimpo, setor: "", matricula: "", cpf: "", acompanhante: "", instagram: "", tipo: "" });
                     }
                 });
             }
-        }
-
-        function aplicarEstadoVideoLoop(ativo, novaUrl, modo) {
-            if (modo === 'institucional' || modo === 'logos') {
-                modoVideoLoopAtual = modo;
-            } else if (novaUrl) {
-                modoVideoLoopAtual = novaUrl === URL_VIDEO_INSTITUCIONAL_FCV ? 'institucional' : 'logos';
-            }
-
-            if (novaUrl) {
-                urlVideoLoopAtual = novaUrl;
-            }
-
-            if (ativo) {
-                if (!videoLoopAtivo) {
-                    if (timerLoop && modoExibicaoAtual) {
-                        const decorrido = Date.now() - inicioExibicaoAtual;
-                        tempoRestantePausadoMs = Math.max(350, duracaoExibicaoAtual - decorrido);
-                        clearTimeout(timerLoop);
-                        timerLoop = null;
-                        const larguraAtual = getComputedStyle(barraProgresso).width;
-                        const larguraTotal = barraProgressoContainer.clientWidth || 1;
-                        const pctAtual = Math.min(99, Math.max(0, (parseFloat(larguraAtual) / larguraTotal) * 100));
-                        barraProgresso.style.transition = 'none';
-                        barraProgresso.style.width = `${pctAtual}%`;
-                    }
-                    videoLoopAtivo = true;
-                }
-
-                const trocouVideo = videoLoopPlayer.getAttribute('src') !== urlVideoLoopAtual;
-                if (trocouVideo) {
-                    videoLoopPlayer.src = urlVideoLoopAtual;
-                    videoLoopPlayer.load();
-                }
-
-                camadaVideoLoop.classList.add('video-loop-ativo');
-                tocarComAudioSeInstitucional();
-            } else {
-                const estavaAtivo = videoLoopAtivo;
-                videoLoopAtivo = false;
-
-                camadaVideoLoop.classList.remove('video-loop-ativo');
-                videoLoopPlayer.pause();
-
-                if (estavaAtivo && fotosAtivas.length > 0 && modoExibicaoAtual) {
-                    const duracaoRetomada = tempoRestantePausadoMs || (modoExibicaoAtual === 'mosaico' ? tempoMosaico : tempoExibicao);
-                    const duracaoCheia = modoExibicaoAtual === 'mosaico' ? tempoMosaico : tempoExibicao;
-                    const percentualInicio = Math.min(98, Math.max(0, ((duracaoCheia - duracaoRetomada) / duracaoCheia) * 100));
-                    tempoRestantePausadoMs = null;
-
-                    clearTimeout(timerLoop);
-                    inicioExibicaoAtual = Date.now() - (duracaoCheia - duracaoRetomada);
-                    duracaoExibicaoAtual = duracaoCheia;
-                    animarBarra(duracaoRetomada, percentualInicio);
-
-                    timerLoop = setTimeout(() => {
-                        if (modoExibicaoAtual === 'mosaico') {
-                            fecharMosaicoEContinuar();
-                        } else {
-                            rodarProximaFoto();
-                        }
-                    }, duracaoRetomada);
-                } else if (estavaAtivo && fotosAtivas.length > 0 && !timerLoop) {
-                    rodarProximaFoto();
-                }
-            }
-        }
-        const STAGE_W = 1080;
-        const STAGE_H = 1620;
-        const CARD_W = 176;
-        const CARD_H = 266;
-        function atualizarMascaraPainel() {
-            const alvoSrc = mascaraSemQrAtiva
-                ? (urlMascaraSemQrConfig || URL_MASCARA_SEM_QR_PADRAO)
-                : URL_MASCARA_PADRAO;
-            if (overlayImg.getAttribute('src') !== alvoSrc) {
-                overlayImg.src = alvoSrc;
-            }
-        }
-        function normalizarTempoMs(valor, padraoMs) {
-            const num = Number(valor);
-            if (!Number.isFinite(num) || num <= 0) return padraoMs;
-            return num < 1000 ? Math.round(num * 1000) : Math.round(num);
-        }
-        function animarBarra(tempoMs, inicioPercentual = 0) {
-            barraProgresso.style.transition = 'none';
-            barraProgresso.style.width = `${Math.min(100, Math.max(0, inicioPercentual))}%`;
-            setTimeout(() => {
-                barraProgresso.style.transition = `width ${Math.max(50, tempoMs)}ms linear`;
-                barraProgresso.style.width = '100%';
-            }, 30);
-        }
-        function agendarProximoPasso(duracaoMs, modo) {
-            clearTimeout(timerLoop);
-            modoExibicaoAtual = modo;
-            inicioExibicaoAtual = Date.now();
-            duracaoExibicaoAtual = duracaoMs;
-            animarBarra(duracaoMs, 0);
-            timerLoop = setTimeout(() => {
-                if (modo === 'mosaico') {
-                    fecharMosaicoEContinuar();
-                } else {
-                    rodarProximaFoto();
-                }
-            }, duracaoMs);
-        }
-        function atualizarTimerEmTempoReal() {
-            if (!timerLoop || !modoExibicaoAtual) return;
-            const novoAlvo = modoExibicaoAtual === 'mosaico' ? tempoMosaico : tempoExibicao;
-            if (novoAlvo === duracaoExibicaoAtual) return;
-            const decorrido = Date.now() - inicioExibicaoAtual;
-            const restante = Math.max(350, novoAlvo - decorrido);
-            const percentualAtual = Math.min(98, (decorrido / novoAlvo) * 100);
-            clearTimeout(timerLoop);
-            duracaoExibicaoAtual = novoAlvo;
-            animarBarra(restante, percentualAtual);
-            timerLoop = setTimeout(() => {
-                if (modoExibicaoAtual === 'mosaico') {
-                    fecharMosaicoEContinuar();
-                } else {
-                    rodarProximaFoto();
-                }
-            }, restante);
-        }
-        function embaralhar(array) {
-            const copia = [...array];
-            for (let i = copia.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [copia[i], copia[j]] = [copia[j], copia[i]];
-            }
-            return copia;
-        }
-        function obterCantosRotacionados(cx, cy, w, h, anguloDeg) {
-            const rad = (anguloDeg * Math.PI) / 180;
-            const cos = Math.cos(rad);
-            const sin = Math.sin(rad);
-            const hw = w / 2;
-            const hh = h / 2;
-            const locais = [
-                [-hw, -hh],
-                [hw, -hh],
-                [hw, hh],
-                [-hw, hh]
+            const candidatos = [
+                dados.marcados,
+                dados.pessoas_marcadas,
+                dados.colaboradores_marcados,
+                dados.marcacoes,
+                dados.marcou,
+                dados.acompanhantes,
+                dados.colegas,
+                dados.tagged
             ];
-            return locais.map(([lx, ly]) => ({
-                x: cx + lx * cos - ly * sin,
-                y: cy + lx * sin + ly * cos
-            }));
-        }
-        function cabeNaTela(cantos, margemX = 22, margemTopo = 22, margemBase = 28) {
-            for (const p of cantos) {
-                if (
-                    p.x < margemX ||
-                    p.x > STAGE_W - margemX ||
-                    p.y < margemTopo ||
-                    p.y > STAGE_H - margemBase
-                ) {
-                    return false;
-                }
-            }
-            return true;
-        }
-        function retangulosColidem(rectA, rectB, folgaMinima = 1.5) {
-            const poligonos = [rectA, rectB];
-            for (const poli of poligonos) {
-                for (let i = 0; i < 4; i++) {
-                    const p1 = poli[i];
-                    const p2 = poli[(i + 1) % 4];
-                    const nx = -(p2.y - p1.y);
-                    const ny = p2.x - p1.x;
-                    const len = Math.hypot(nx, ny);
-                    const ux = nx / len;
-                    const uy = ny / len;
-                    let minA = Infinity, maxA = -Infinity;
-                    for (const p of rectA) {
-                        const proj = p.x * ux + p.y * uy;
-                        if (proj < minA) minA = proj;
-                        if (proj > maxA) maxA = proj;
-                    }
-                    let minB = Infinity, maxB = -Infinity;
-                    for (const p of rectB) {
-                        const proj = p.x * ux + p.y * uy;
-                        if (proj < minB) minB = proj;
-                        if (proj > maxB) maxB = proj;
-                    }
-                    if (maxA + folgaMinima <= minB || maxB + folgaMinima <= minA) {
-                        return false;
-                    }
-                }
-            }
-            return true;
-        }
-        function gerarPosicoesMosaicoAleatorias(qtd) {
-            const zonaLogo = obterCantosRotacionados(540, 140, 420, 240, 0);
-            const configsTentativa = [
-                { folga: 2, anguloMax: 10.5, tentativasLayout: 40 },
-                { folga: 0.5, anguloMax: 8, tentativasLayout: 40 },
-                { folga: 0, anguloMax: 5, tentativasLayout: 40 }
-            ];
-            for (const cfg of configsTentativa) {
-                for (let tentativa = 0; tentativa < cfg.tentativasLayout; tentativa++) {
-                    const posicionados = [];
-                    let falhou = false;
-                    for (let i = 0; i < qtd; i++) {
-                        let encaixou = false;
-                        for (let k = 0; k < 450; k++) {
-                            const sinal = Math.random() < 0.5 ? -1 : 1;
-                            const angulo = sinal * (1.2 + Math.random() * (cfg.anguloMax - 1.2));
-                            const radAbs = (Math.abs(angulo) * Math.PI) / 180;
-                            const meiaLarguraBox = (CARD_W * Math.cos(radAbs) + CARD_H * Math.sin(radAbs)) / 2;
-                            const meiaAlturaBox = (CARD_W * Math.sin(radAbs) + CARD_H * Math.cos(radAbs)) / 2;
-                            const cx = 22 + meiaLarguraBox + Math.random() * (STAGE_W - 44 - meiaLarguraBox * 2);
-                            const cy = 22 + meiaAlturaBox + Math.random() * (STAGE_H - 50 - meiaAlturaBox * 2);
-                            const cantos = obterCantosRotacionados(cx, cy, CARD_W, CARD_H, angulo);
-                            if (!cabeNaTela(cantos)) continue;
-                            if (retangulosColidem(cantos, zonaLogo, 6)) continue;
-                            const bateu = posicionados.some(item => retangulosColidem(cantos, item.cantos, cfg.folga));
-                            if (!bateu) {
-                                posicionados.push({ x: cx, y: cy, angulo, cantos });
-                                encaixou = true;
-                                break;
+            for (const bruto of candidatos) {
+                if (!bruto) continue;
+                if (Array.isArray(bruto)) {
+                    bruto.forEach(entry => {
+                        if (typeof entry === "string" && entry.trim()) {
+                            resultado.push({ nome: entry.trim(), setor: "", matricula: "", cpf: "", acompanhante: "", instagram: "", tipo: "" });
+                        } else if (entry && typeof entry === "object") {
+                            const nome = entry.nome || entry.name || entry.colaborador || entry.titulo || "";
+                            if (String(nome).trim()) {
+                                resultado.push({
+                                    nome: String(nome).trim(),
+                                    setor: String(entry.setor || "").trim(),
+                                    matricula: String(entry.matricula || "").trim(),
+                                    cpf: String(entry.cpf || "").trim(),
+                                    acompanhante: String(entry.acompanhante || "").trim(),
+                                    instagram: extrairInstagramDados(entry),
+                                    tipo: String(entry.tipo_participante || entry.tipo || "").trim()
+                                });
                             }
                         }
-                        if (!encaixou) {
-                            falhou = true;
-                            break;
-                        }
-                    }
-                    if (!falhou && posicionados.length === qtd) {
-                        return posicionados;
-                    }
+                    });
                 }
             }
-            const slotsSeguro = [
-                { x: 165, y: 175 }, { x: 915, y: 175 },
-                { x: 165, y: 455 }, { x: 415, y: 445 }, { x: 665, y: 445 }, { x: 915, y: 455 },
-                { x: 165, y: 745 }, { x: 415, y: 745 }, { x: 665, y: 745 }, { x: 915, y: 745 },
-                { x: 165, y: 1045 }, { x: 415, y: 1045 }, { x: 665, y: 1045 }, { x: 915, y: 1045 },
-                { x: 540, y: 1365 }
-            ];
-            return embaralhar(slotsSeguro).slice(0, qtd).map(s => {
-                const sinal = Math.random() < 0.5 ? -1 : 1;
-                return {
-                    x: s.x + (Math.random() - 0.5) * 18,
-                    y: s.y + (Math.random() - 0.5) * 14,
-                    angulo: sinal * (1.2 + Math.random() * 2.5)
+            const unicos = [];
+            const vistos = new Set();
+            resultado.forEach(item => {
+                const chave = normalizarChaveTexto(item.nome);
+                if (chave && !vistos.has(chave)) {
+                    vistos.add(chave);
+                    unicos.push(item);
+                }
+            });
+            return unicos;
+        }
+        window.iniciarBancoFesta = function() {
+            limparInscricoes();
+            const listaPendentesFesta = document.getElementById('listaPendentesFesta');
+            const listaAprovadasFesta = document.getElementById('listaAprovadasFesta');
+            const listaLixeiraFesta = document.getElementById('listaLixeiraFesta');
+            const selectTempoFesta = document.getElementById('selectTempoFesta');
+            const selectTempoMosaico = document.getElementById('selectTempoMosaico');
+            const chkModeracaoFesta = document.getElementById('chkModeracaoFesta');
+            const chkMascaraSemQr = document.getElementById('chkMascaraSemQr');
+            const selectVideoLoopFesta = document.getElementById('selectVideoLoopFesta');
+            const chkVideoLoopFesta = document.getElementById('chkVideoLoopFesta');
+
+            function obterUrlVideoFesta(modo) {
+                return modo === 'institucional' ? URL_VIDEO_INSTITUCIONAL_FCV : URL_VIDEO_LOGOS_FCV;
+            }
+
+            async function salvarEstadoVideoLoopFesta() {
+                const ativo = chkVideoLoopFesta.checked;
+                const modo = selectVideoLoopFesta.value === 'institucional' ? 'institucional' : 'logos';
+                const urlVideo = obterUrlVideoFesta(modo);
+                await setDoc(doc(db, "config_festa", "visual"), {
+                    video_loop_ativo: ativo,
+                    video_loop_modo: modo,
+                    video_loop_url: urlVideo,
+                    video_loop_atualizado_em: Date.now()
+                }, { merge: true });
+            }
+            let bloqueioAprovacaoFesta = false;
+            let qtdPendentesFesta = 0; let qtdAprovadasFesta = 0;
+            let fotosFestaPendentes = []; let fotosFestaAprovadas = []; let fotosFestaExcluidas = [];
+            let listaCsvFesta = [];
+            let fotosPorIdFesta = {};
+            let participantesConsolidadosFesta = [];
+            let participantesPorChaveFesta = {};
+            let modoGraficoFesta = 'envios';
+            let graficoSetoresInstance = null;
+            function atualizarContadoresFesta() {
+                document.getElementById('lblTotalFesta').innerText = qtdPendentesFesta + qtdAprovadasFesta;
+                document.getElementById('lblPendentesFesta').innerText = qtdPendentesFesta;
+                document.getElementById('lblAprovadasFesta').innerText = qtdAprovadasFesta;
+                document.getElementById('countPendentesFesta').innerText = qtdPendentesFesta;
+                document.getElementById('countAprovadasFesta').innerText = qtdAprovadasFesta;
+            }
+            function atualizarVisualBotoesAprovarFesta() {
+                const botoesAprovar = document.querySelectorAll('#listaPendentesFesta .btn-aprovar');
+                botoesAprovar.forEach(btn => {
+                    if (bloqueioAprovacaoFesta) {
+                        btn.disabled = true; btn.style.backgroundColor = '#7f8c8d'; btn.style.cursor = 'not-allowed'; btn.innerText = "Aguarde...";
+                    } else {
+                        btn.disabled = false; btn.style.backgroundColor = ''; btn.style.cursor = 'pointer'; btn.innerText = "Aprovar";
+                    }
+                });
+            }
+            function calcularRankingFesta() {
+                let contagem = {};
+                const todasAsFotos = [...fotosFestaPendentes, ...fotosFestaAprovadas];
+                todasAsFotos.forEach(foto => {
+                    let setorCru = foto.setor || "";
+                    if (setorCru.trim() === "") setorCru = "Não Informado";
+                    let setorNorm = setorCru.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, "");
+                    if (!contagem[setorNorm]) contagem[setorNorm] = { label: setorCru === "Não Informado" ? setorCru : setorCru.trim(), count: 0 };
+                    contagem[setorNorm].count++;
+                });
+                let ranking = Object.values(contagem).sort((a, b) => b.count - a.count);
+                const divRanking = document.getElementById('rankingSetoresFesta');
+                if (ranking.length === 0) return divRanking.innerHTML = "<span style='color:#7f8c8d; font-size:12px;'>Nenhum dado captado...</span>";
+                let html = "";
+                ranking.forEach(item => { html += `<span class="badge-setor">${escapeHtml(item.label)} <b>${item.count}</b></span>`; });
+                divRanking.innerHTML = html;
+            }
+            function consolidarParticipantesFesta() {
+                const todasAsFotos = [...fotosFestaPendentes, ...fotosFestaAprovadas];
+                const mapa = {};
+                const indiceCsvPorNome = {};
+                const indiceCsvPorMatricula = {};
+                const indiceCsvPorCpf = {};
+                const ehDataHoraItem = (v) => {
+                    const s = String(v || "").trim();
+                    return /^\d{1,2}\/\d{1,2}(\/\d{2,4})?(\s+\d{1,2}:\d{2}(:\d{2})?)?$/.test(s) || /^\d{4}-\d{2}-\d{2}/.test(s);
                 };
-            });
-        }
-        onSnapshot(doc(db, "config_festa", "visual"), (docSnap) => {
-            if (docSnap.exists()) {
-                const data = docSnap.data();
-                const rawExibicao = data.tempo_exibicao ?? data.tempoExibicao ?? data.tempo_foto ?? data.tempoFoto;
-                const rawMosaico = data.tempo_mosaico ?? data.tempoMosaico;
-                if (rawExibicao !== undefined && rawExibicao !== null) {
-                    tempoExibicao = normalizarTempoMs(rawExibicao, 15000);
-                }
-                if (rawMosaico !== undefined && rawMosaico !== null) {
-                    tempoMosaico = normalizarTempoMs(rawMosaico, 15000);
-                }
-                mascaraSemQrAtiva = data.mascara_sem_qr === true;
-                if (data.url_mascara_sem_qr) {
-                    urlMascaraSemQrConfig = data.url_mascara_sem_qr;
-                }
-                atualizarMascaraPainel();
-                atualizarTimerEmTempoReal();
-                aplicarEstadoVideoLoop(data.video_loop_ativo === true, resolverUrlVideoLoop(data), data.video_loop_modo);
-            } else {
-                mascaraSemQrAtiva = false;
-                atualizarMascaraPainel();
-                aplicarEstadoVideoLoop(false, URL_VIDEO_LOGOS_FCV, 'logos');
-            }
-        });
-        onSnapshot(query(collection(db, "fotos_festa"), where("status", "==", "aprovado")), (snapshot) => {
-            const novasFotos = [];
-            snapshot.forEach(docSnap => {
-                novasFotos.push({ id: docSnap.id, ...docSnap.data() });
-            });
-            novasFotos.sort((a, b) => (a.numeroFila || 0) - (b.numeroFila || 0));
-            if (primeiraCarga) {
-                novasFotos.forEach(f => idsConhecidos.add(f.id));
-                primeiraCarga = false;
-            } else {
-                const idsAtuaisNoBanco = new Set(novasFotos.map(f => f.id));
-                for (const idAntigo of idsConhecidos) {
-                    if (!idsAtuaisNoBanco.has(idAntigo)) {
-                        idsConhecidos.delete(idAntigo);
-                    }
-                }
-                filaPrioritaria = filaPrioritaria.filter(id => idsAtuaisNoBanco.has(id));
-                novasFotos.forEach(f => {
-                    if (!idsConhecidos.has(f.id)) {
-                        idsConhecidos.add(f.id);
-                        filaPrioritaria.push(f.id);
-                    }
+                const ehCpfItem = (v) => {
+                    const s = String(v || "").trim();
+                    if (ehDataHoraItem(s)) return false;
+                    const dig = s.replace(/\D/g, "");
+                    return dig.length >= 10 && dig.length <= 14 && !/[a-zA-Z]/.test(s);
+                };
+                const ehMatriculaItem = (v) => {
+                    const s = String(v || "").trim();
+                    if (!s || ehDataHoraItem(s) || ehCpfItem(s)) return false;
+                    const dig = s.replace(/\D/g, "");
+                    return dig.length >= 2 && dig.length <= 8 && !/[a-zA-ZÀ-ÿ]{3,}/.test(s);
+                };
+                const ehNomeItem = (v) => {
+                    const s = String(v || "").trim();
+                    if (!s || ehDataHoraItem(s) || ehCpfItem(s)) return false;
+                    return /[a-zA-ZÀ-ÿ]/.test(s) && s.includes(" ");
+                };
+                const normalizarItemCsv = (raw) => {
+                    const item = { ...raw };
+                    let m = String(item.matricula || "").trim();
+                    let c = String(item.cpf || "").trim();
+                    let s = String(item.setor || "").trim();
+                    let a = String(item.acompanhante || "").trim();
+                    let d = String(item.data_confirmacao || "").trim();
+
+                    if (ehDataHoraItem(m)) { if (!d) d = m; m = ""; }
+                    if (ehDataHoraItem(c)) { if (!d) d = c; c = ""; }
+                    if (ehDataHoraItem(s)) { if (!d) d = s; s = ""; }
+                    if (ehDataHoraItem(a)) { if (!d) d = a; a = ""; }
+
+                    if (ehCpfItem(m) && !c) { c = m; m = ""; }
+                    if (ehNomeItem(c) && !a) { a = c; c = ""; }
+                    if (ehNomeItem(m) && !a) { a = m; m = ""; }
+                    if (ehMatriculaItem(s) && !m) { m = s; s = ""; }
+
+                    item.matricula = m;
+                    item.cpf = c;
+                    item.setor = s;
+                    item.acompanhante = a;
+                    item.data_confirmacao = d;
+                    return item;
+                };
+                const listaCsvNormalizada = listaCsvFesta.map(normalizarItemCsv);
+                listaCsvNormalizada.forEach(item => {
+                    const nKey = normalizarChaveTexto(item.nome);
+                    const mKey = normalizarChaveTexto(item.matricula);
+                    const cKey = normalizarChaveTexto(item.cpf);
+                    if (nKey) indiceCsvPorNome[nKey] = item;
+                    if (mKey) indiceCsvPorMatricula[mKey] = item;
+                    if (cKey) indiceCsvPorCpf[cKey] = item;
                 });
-            }
-            fotosAtivas = novasFotos;
-            if (fotosAtivas.length === 0) {
-                aguardando.style.display = 'block';
-                fotoA.classList.remove('foto-ativa', 'foto-saindo');
-                fotoB.classList.remove('foto-ativa', 'foto-saindo');
-                camadaMosaico.classList.remove('mosaico-ativo');
-                mosaicoCardsContainer.innerHTML = '';
-                numeroDiscreto.style.opacity = 0;
-                clearTimeout(timerLoop);
-                timerLoop = null;
-                modoExibicaoAtual = null;
-                slotAtual = null;
-                indiceNormal = -1;
-                contadorCicloMosaico = 0;
-                filaPrioritaria = [];
-                idsFuraFilaExibidos.clear();
-                idsConhecidos.clear();
-            } else {
-                aguardando.style.display = 'none';
-                if (!timerLoop && !videoLoopAtivo) rodarProximaFoto();
-            }
-        });
-        function fecharMosaicoEContinuar() {
-            camadaMosaico.classList.remove('mosaico-ativo');
-            setTimeout(() => {
-                if (!camadaMosaico.classList.contains('mosaico-ativo')) {
-                    mosaicoCardsContainer.innerHTML = '';
-                }
-            }, 800);
-            rodarProximaFoto();
-        }
-        function exibirMosaicoUltimas15() {
-            const ultimas15 = fotosAtivas.slice(-15);
-            if (ultimas15.length === 0) {
-                rodarProximaFoto();
-                return;
-            }
-            const fotosEmbaralhadas = embaralhar(ultimas15);
-            const posicoesAleatorias = gerarPosicoesMosaicoAleatorias(fotosEmbaralhadas.length);
-            const ordemSurgir = embaralhar(Array.from({ length: fotosEmbaralhadas.length }, (_, i) => i));
-            mosaicoCardsContainer.innerHTML = '';
-            numeroDiscreto.style.opacity = 0;
-            fotosEmbaralhadas.forEach((foto, idx) => {
-                const pos = posicoesAleatorias[idx];
-                const anguloFinal = pos.angulo;
-                const anguloInicial = anguloFinal * 3.2;
-                const delayMs = ordemSurgir[idx] * 130;
-                const card = document.createElement('div');
-                card.className = 'polaroid-card';
-                card.style.left = `${pos.x.toFixed(1)}px`;
-                card.style.top = `${pos.y.toFixed(1)}px`;
-                card.style.setProperty('--rot-ini', `${anguloInicial.toFixed(2)}deg`);
-                card.style.setProperty('--rot-fim', `${anguloFinal.toFixed(2)}deg`);
-                card.style.setProperty('--delay', `${delayMs}ms`);
-                const fotoBox = document.createElement('div');
-                fotoBox.className = 'polaroid-foto-box';
-                const img = document.createElement('img');
-                img.src = foto.url_imagem || foto.url_thumb || '';
-                img.alt = '';
-                fotoBox.appendChild(img);
-                const legenda = document.createElement('div');
-                legenda.className = 'polaroid-legenda';
-                const nomeEl = document.createElement('div');
-                nomeEl.className = 'polaroid-nome';
-                nomeEl.textContent = foto.nome || '';
-                const setorEl = document.createElement('div');
-                setorEl.className = 'polaroid-setor';
-                setorEl.textContent = foto.setor || '';
-                legenda.appendChild(nomeEl);
-                legenda.appendChild(setorEl);
-                card.appendChild(fotoBox);
-                card.appendChild(legenda);
-                mosaicoCardsContainer.appendChild(card);
-                requestAnimationFrame(() => {
-                    card.classList.add('surgir');
-                });
-            });
-            camadaMosaico.classList.add('mosaico-ativo');
-            agendarProximoPasso(tempoMosaico, 'mosaico');
-        }
-        function rodarProximaFoto() {
-            if (fotosAtivas.length === 0) {
-                timerLoop = null;
-                modoExibicaoAtual = null;
-                return;
-            }
-            if (filaPrioritaria.length === 0 && contadorCicloMosaico >= 15) {
-                contadorCicloMosaico = 0;
-                exibirMosaicoUltimas15();
-                return;
-            }
-            let proxFoto = null;
-            let veioDoFuraFila = false;
-            while (filaPrioritaria.length > 0 && !proxFoto) {
-                const idPrioritario = filaPrioritaria.shift();
-                const encontrada = fotosAtivas.find(f => f.id === idPrioritario);
-                if (encontrada) {
-                    proxFoto = encontrada;
-                    veioDoFuraFila = true;
-                    idsFuraFilaExibidos.add(encontrada.id);
-                }
-            }
-            if (!proxFoto) {
-                let tentativas = 0;
-                while (tentativas < fotosAtivas.length) {
-                    indiceNormal++;
-                    if (indiceNormal >= fotosAtivas.length) {
-                        indiceNormal = 0;
-                        idsFuraFilaExibidos.clear();
-                    }
-                    const candidata = fotosAtivas[indiceNormal];
-                    if (!idsFuraFilaExibidos.has(candidata.id) || fotosAtivas.length === 1) {
-                        proxFoto = candidata;
-                        break;
-                    }
-                    idsFuraFilaExibidos.delete(candidata.id);
-                    tentativas++;
-                }
-                if (!proxFoto) {
-                    indiceNormal = 0;
-                    proxFoto = fotosAtivas[0];
-                }
-            }
-            const imgPrincipal = proxFoto.url_imagem || proxFoto.url_thumb;
-            const imgFallback = proxFoto.url_thumb && proxFoto.url_thumb !== imgPrincipal ? proxFoto.url_thumb : null;
-            carregarEExibirFoto(proxFoto, imgPrincipal, imgFallback, veioDoFuraFila);
-        }
-        function carregarEExibirFoto(proxFoto, urlAtual, urlReserva, veioDoFuraFila) {
-            if (!urlAtual) {
-                timerLoop = setTimeout(rodarProximaFoto, 500);
-                return;
-            }
-            let finalizou = false;
-            const imgPreload = new Image();
-            const timeoutCarregamento = setTimeout(() => {
-                if (finalizou) return;
-                finalizou = true;
-                if (urlReserva) {
-                    carregarEExibirFoto(proxFoto, urlReserva, null, veioDoFuraFila);
-                } else {
-                    timerLoop = setTimeout(rodarProximaFoto, 1000);
-                }
-            }, 8000);
-            imgPreload.onload = () => {
-                if (finalizou) return;
-                finalizou = true;
-                clearTimeout(timeoutCarregamento);
-                numeroDiscreto.innerText = proxFoto.numeroFila ? `#${proxFoto.numeroFila}` : "";
-                numeroDiscreto.style.opacity = proxFoto.numeroFila ? 1 : 0;
-                const entra = (slotAtual === 'A') ? fotoB : fotoA;
-                const sai = (slotAtual === 'A') ? fotoA : (slotAtual === 'B' ? fotoB : null);
-                entra.classList.remove('foto-ativa', 'foto-saindo');
-                entra.src = urlAtual;
-                void entra.offsetWidth;
-                entra.classList.add('foto-ativa');
-                if (sai) {
-                    sai.classList.remove('foto-ativa');
-                    sai.classList.add('foto-saindo');
-                    setTimeout(() => {
-                        if (!sai.classList.contains('foto-ativa')) {
-                            sai.classList.remove('foto-saindo');
-                            sai.removeAttribute('src');
+                const enriquecerComCsv = (pessoa) => {
+                    const refCsv =
+                        indiceCsvPorMatricula[normalizarChaveTexto(pessoa.matricula)] ||
+                        indiceCsvPorCpf[normalizarChaveTexto(pessoa.cpf)] ||
+                        indiceCsvPorNome[normalizarChaveTexto(pessoa.nome)];
+                    if (refCsv) {
+                        pessoa.daListaCsv = true;
+                        if (refCsv.nome && (!pessoa.nome || pessoa.nome === "Participante sem nome" || pessoa.nome === "Convidado sem nome")) {
+                            pessoa.nome = refCsv.nome;
                         }
-                    }, 950);
+                        if (!pessoa.matricula && refCsv.matricula) pessoa.matricula = refCsv.matricula;
+                        if (!pessoa.cpf && refCsv.cpf) pessoa.cpf = refCsv.cpf;
+                        if (!pessoa.setor && refCsv.setor) pessoa.setor = refCsv.setor;
+                        if (!pessoa.acompanhante && refCsv.acompanhante) pessoa.acompanhante = refCsv.acompanhante;
+                        const igCsv = extrairInstagramDados(refCsv);
+                        if (!pessoa.instagram && igCsv) pessoa.instagram = igCsv;
+                    }
+                };
+                const obterOuCriarPessoa = (nome, matricula, cpf, setor, acompanhante, instagram, tipo, daCsv = false) => {
+                    const matLimpa = String(matricula || "").trim();
+                    const cpfLimpo = String(cpf || "").trim();
+                    const igLimpo = formatarInstagram(instagram);
+                    const nomeNorm = normalizarChaveTexto(nome);
+                    const chave = `nome_${nomeNorm || normalizarChaveTexto(matLimpa) || normalizarChaveTexto(cpfLimpo) || "sem_nome"}`;
+                    if (!mapa[chave]) {
+                        mapa[chave] = {
+                            chave: chave,
+                            nome: String(nome || "Participante sem nome").trim(),
+                            matricula: matLimpa,
+                            cpf: cpfLimpo,
+                            tipo: tipo || "",
+                            setor: String(setor || "").trim(),
+                            acompanhante: String(acompanhante || "").trim(),
+                            instagram: igLimpo,
+                            daListaCsv: daCsv,
+                            ips: new Set(),
+                            fotosEnviadas: [],
+                            fotosOndeFoiMarcado: []
+                        };
+                    } else {
+                        if (!mapa[chave].matricula && matLimpa) mapa[chave].matricula = matLimpa;
+                        if (!mapa[chave].cpf && cpfLimpo) mapa[chave].cpf = cpfLimpo;
+                        if (!mapa[chave].tipo && tipo) mapa[chave].tipo = tipo;
+                        if (!mapa[chave].setor && setor) mapa[chave].setor = String(setor).trim();
+                        if (!mapa[chave].acompanhante && acompanhante) mapa[chave].acompanhante = String(acompanhante).trim();
+                        if (!mapa[chave].instagram && igLimpo) mapa[chave].instagram = igLimpo;
+                        if (daCsv) mapa[chave].daListaCsv = true;
+                        if ((mapa[chave].nome === "Participante sem nome" || mapa[chave].nome === "Convidado sem nome") && nome) {
+                            mapa[chave].nome = String(nome).trim();
+                        }
+                    }
+                    enriquecerComCsv(mapa[chave]);
+                    return mapa[chave];
+                };
+                listaCsvNormalizada.forEach(item => {
+                    obterOuCriarPessoa(item.nome, item.matricula, item.cpf, item.setor, item.acompanhante, extrairInstagramDados(item), "colaborador", true);
+                });
+                let totalMarcacoes = 0;
+                todasAsFotos.forEach(foto => {
+                    const marcados = extrairMarcadosFesta(foto);
+                    const remetente = obterOuCriarPessoa(
+                        foto.nome,
+                        foto.matricula,
+                        foto.cpf,
+                        foto.setor,
+                        foto.acompanhante || foto.nome_acompanhante,
+                        extrairInstagramDados(foto),
+                        foto.tipo_participante,
+                        false
+                    );
+                    if (foto.ip) remetente.ips.add(String(foto.ip).trim());
+                    remetente.fotosEnviadas.push({
+                        ...foto,
+                        marcadosLista: marcados
+                    });
+                    marcados.forEach(m => {
+                        totalMarcacoes++;
+                        const pessoaMarcada = obterOuCriarPessoa(m.nome, m.matricula, m.cpf, m.setor, m.acompanhante, m.instagram, m.tipo, false);
+                        pessoaMarcada.fotosOndeFoiMarcado.push({
+                            ...foto,
+                            marcadosLista: marcados
+                        });
+                    });
+                });
+                Object.values(mapa).forEach(enriquecerComCsv);
+                participantesPorChaveFesta = mapa;
+                participantesConsolidadosFesta = Object.values(mapa).sort((a, b) => {
+                    const totalA = a.fotosEnviadas.length + a.fotosOndeFoiMarcado.length;
+                    const totalB = b.fotosEnviadas.length + b.fotosOndeFoiMarcado.length;
+                    if (totalB !== totalA) return totalB - totalA;
+                    if (b.fotosEnviadas.length !== a.fotosEnviadas.length) return b.fotosEnviadas.length - a.fotosEnviadas.length;
+                    return a.nome.localeCompare(b.nome, 'pt-BR');
+                });
+                const setoresSet = new Set();
+                participantesConsolidadosFesta.forEach(p => {
+                    if (p.setor && p.setor.trim() !== "") setoresSet.add(p.setor.trim());
+                });
+                document.getElementById('kpiFotosValidasFesta').innerText = todasAsFotos.length;
+                document.getElementById('kpiParticipantesUnicosFesta').innerText = participantesConsolidadosFesta.length;
+                document.getElementById('kpiTotalMarcacoesFesta').innerText = totalMarcacoes;
+                document.getElementById('kpiSetoresAtivosFesta').innerText = setoresSet.size;
+                atualizarSelectSetoresFesta();
+                renderizarGraficoSetoresFesta();
+                renderizarTabelaParticipantesFesta();
+            }
+            function atualizarSelectSetoresFesta() {
+                const select = document.getElementById('filtroSetorParticipanteFesta');
+                const valorAtual = select.value;
+                const setoresMap = {};
+                participantesConsolidadosFesta.forEach(p => {
+                    const label = p.setor && p.setor.trim() !== "" ? p.setor.trim() : "Não Informado";
+                    const norm = normalizarChaveTexto(label);
+                    if (!setoresMap[norm]) setoresMap[norm] = label;
+                });
+                const opcoes = Object.entries(setoresMap).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'));
+                let html = `<option value="todos">Todos os Setores</option>`;
+                opcoes.forEach(([norm, label]) => {
+                    html += `<option value="${escapeHtml(norm)}">${escapeHtml(label)}</option>`;
+                });
+                select.innerHTML = html;
+                if ([...select.options].some(o => o.value === valorAtual)) {
+                    select.value = valorAtual;
                 }
-                slotAtual = (entra === fotoA) ? 'A' : 'B';
-                contadorCicloMosaico++;
-                agendarProximoPasso(tempoExibicao, 'foto');
-            };
-            imgPreload.onerror = () => {
-                if (finalizou) return;
-                finalizou = true;
-                clearTimeout(timeoutCarregamento);
-                if (urlReserva) {
-                    carregarEExibirFoto(proxFoto, urlReserva, null, veioDoFuraFila);
+            }
+            function renderizarGraficoSetoresFesta() {
+                const contagem = {};
+                if (modoGraficoFesta === 'envios') {
+                    const todasAsFotos = [...fotosFestaPendentes, ...fotosFestaAprovadas];
+                    todasAsFotos.forEach(foto => {
+                        const label = foto.setor && foto.setor.trim() !== "" ? foto.setor.trim() : "Não Informado";
+                        const norm = normalizarChaveTexto(label);
+                        if (!contagem[norm]) contagem[norm] = { label, count: 0 };
+                        contagem[norm].count++;
+                    });
                 } else {
-                    timerLoop = setTimeout(rodarProximaFoto, 1500);
+                    participantesConsolidadosFesta.forEach(p => {
+                        const label = p.setor && p.setor.trim() !== "" ? p.setor.trim() : "Não Informado";
+                        const norm = normalizarChaveTexto(label);
+                        const engajamento = p.fotosEnviadas.length + p.fotosOndeFoiMarcado.length;
+                        if (!contagem[norm]) contagem[norm] = { label, count: 0 };
+                        contagem[norm].count += engajamento;
+                    });
+                }
+                const topSetores = Object.values(contagem)
+                    .sort((a, b) => b.count - a.count)
+                    .slice(0, 10);
+                const wrapper = document.getElementById('wrapperGraficoSetoresFesta');
+                let canvas = document.getElementById('canvasGraficoSetoresFesta');
+                if (topSetores.length === 0) {
+                    if (graficoSetoresInstance) {
+                        graficoSetoresInstance.destroy();
+                        graficoSetoresInstance = null;
+                    }
+                    wrapper.innerHTML = `<div style="display:flex; align-items:center; justify-content:center; height:180px; color:#7f8c8d; font-size:12px;">Nenhuma participação registrada ainda para gerar o gráfico.</div>`;
+                    return;
+                }
+                if (!canvas) {
+                    wrapper.innerHTML = `<canvas id="canvasGraficoSetoresFesta"></canvas>`;
+                    canvas = document.getElementById('canvasGraficoSetoresFesta');
+                }
+                const labels = topSetores.map(s => s.label);
+                const valores = topSetores.map(s => s.count);
+                const tituloDataset = modoGraficoFesta === 'envios' ? 'Fotos Enviadas' : 'Total de Participações (Envios + Marcados)';
+                const cores = [
+                    '#2ecc71', '#1abc9c', '#3498db', '#f1c40f', '#e67e22',
+                    '#e94560', '#9b59b6', '#16a085', '#2980b9', '#f39c12'
+                ];
+                if (typeof window.Chart !== 'undefined') {
+                    if (graficoSetoresInstance) {
+                        graficoSetoresInstance.data.labels = labels;
+                        graficoSetoresInstance.data.datasets[0].label = tituloDataset;
+                        graficoSetoresInstance.data.datasets[0].data = valores;
+                        graficoSetoresInstance.update('none');
+                    } else {
+                        graficoSetoresInstance = new window.Chart(canvas.getContext('2d'), {
+                            type: 'bar',
+                            data: {
+                                labels: labels,
+                                datasets: [{
+                                    label: tituloDataset,
+                                    data: valores,
+                                    backgroundColor: labels.map((_, idx) => cores[idx % cores.length]),
+                                    borderRadius: 6,
+                                    borderSkipped: false,
+                                    barThickness: 18
+                                }]
+                            },
+                            options: {
+                                indexAxis: 'y',
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: {
+                                    legend: { display: false },
+                                    tooltip: {
+                                        backgroundColor: '#16213e',
+                                        titleColor: '#f1c40f',
+                                        bodyColor: '#ffffff',
+                                        borderColor: '#0f3460',
+                                        borderWidth: 1
+                                    }
+                                },
+                                scales: {
+                                    x: {
+                                        beginAtZero: true,
+                                        ticks: { color: '#bdc3c7', precision: 0, font: { family: 'Montserrat', size: 10 } },
+                                        grid: { color: 'rgba(255,255,255,0.06)' }
+                                    },
+                                    y: {
+                                        ticks: { color: '#ecf0f1', font: { family: 'Montserrat', size: 11, weight: '600' } },
+                                        grid: { display: false }
+                                    }
+                                }
+                            }
+                        });
+                    }
+                }
+            }
+            function renderizarTabelaParticipantesFesta() {
+                const tbody = document.getElementById('tbodyParticipantesFesta');
+                const termo = normalizarChaveTexto(document.getElementById('buscaParticipanteFesta').value);
+                const filtroTipo = document.getElementById('filtroTipoParticipanteFesta').value;
+                const filtroSetor = document.getElementById('filtroSetorParticipanteFesta').value;
+                const filtrados = participantesConsolidadosFesta.filter(p => {
+                    const enviadas = p.fotosEnviadas.length;
+                    const marcada = p.fotosOndeFoiMarcado.length;
+                    const marcouAlguem = p.fotosEnviadas.some(f => f.marcadosLista && f.marcadosLista.length > 0);
+                    if (filtroTipo === 'enviou' && enviadas === 0) return false;
+                    if (filtroTipo === 'apenas_marcado' && (enviadas > 0 || marcada === 0)) return false;
+                    if (filtroTipo === 'marcou' && !marcouAlguem) return false;
+                    if (filtroTipo === 'lista_csv' && !p.daListaCsv) return false;
+                    const setorLabel = p.setor && p.setor.trim() !== "" ? p.setor.trim() : "Não Informado";
+                    if (filtroSetor !== 'todos' && normalizarChaveTexto(setorLabel) !== filtroSetor) return false;
+                    if (termo) {
+                        const ipsStr = Array.from(p.ips).join(" ");
+                        const alvo = normalizarChaveTexto(`${p.nome} ${p.matricula} ${p.cpf} ${p.tipo} ${setorLabel} ${p.acompanhante} ${p.instagram} ${ipsStr}`);
+                        if (!alvo.includes(termo)) return false;
+                    }
+                    return true;
+                });
+                if (filtrados.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#7f8c8d; padding:16px;">Nenhum participante encontrado com os filtros atuais.</td></tr>`;
+                    return;
+                }
+                let html = "";
+                filtrados.forEach(p => {
+                    const idFmt = formatarIdentificacao(p);
+                    const setorFmt = p.setor && p.setor.trim() !== "" ? p.setor.trim() : "Não informado";
+                    const acompFmt = p.acompanhante && p.acompanhante.trim() !== "" ? p.acompanhante.trim() : "-";
+                    html += `
+                        <tr>
+                            <td><strong>${escapeHtml(p.nome)}</strong></td>
+                            <td style="white-space:nowrap; color:#f1c40f;">${escapeHtml(idFmt)}</td>
+                            <td>${escapeHtml(setorFmt)}</td>
+                            <td style="color:#1abc9c;">${escapeHtml(acompFmt)}</td>
+                            <td><span class="pill-participacao pill-enviou">${p.fotosEnviadas.length}</span></td>
+                            <td><span class="pill-participacao pill-marcado">${p.fotosOndeFoiMarcado.length}</span></td>
+                            <td><button type="button" class="btn-dados-tabela" onclick="abrirFichaPorColaborador('${escapeHtml(p.chave)}')">Dados</button></td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+            }
+            window.alternarModoGraficoFesta = function(modo) {
+                modoGraficoFesta = modo;
+                document.getElementById('btnModoGraficoEnvios').classList.toggle('ativo', modo === 'envios');
+                document.getElementById('btnModoGraficoTotal').classList.toggle('ativo', modo === 'total');
+                renderizarGraficoSetoresFesta();
+            };
+            document.getElementById('buscaParticipanteFesta').oninput = renderizarTabelaParticipantesFesta;
+            document.getElementById('filtroTipoParticipanteFesta').onchange = renderizarTabelaParticipantesFesta;
+            document.getElementById('filtroSetorParticipanteFesta').onchange = renderizarTabelaParticipantesFesta;
+            document.getElementById('btnImportarCsvFesta').onclick = async () => {
+                const inputFile = document.getElementById('inputCsvConvidadosFesta');
+                const btn = document.getElementById('btnImportarCsvFesta');
+                const lbl = document.getElementById('lblStatusCsvFesta');
+                const modo = document.querySelector('input[name="modoCsvFesta"]:checked').value;
+                if (!inputFile.files || !inputFile.files[0]) {
+                    return alert("Selecione um arquivo CSV primeiro.");
+                }
+                btn.disabled = true;
+                btn.innerText = "Processando...";
+                lbl.style.display = "none";
+                try {
+                    const texto = await inputFile.files[0].text();
+                    const registros = parsearCsvConvidados(texto);
+                    if (registros.length === 0) {
+                        throw new Error("Nenhum registro válido encontrado no CSV.");
+                    }
+                    const colRef = collection(db, "convidados_festa");
+                    if (modo === "substituir") {
+                        const snapAntigos = await getDocs(colRef);
+                        const docsAntigos = snapAntigos.docs;
+                        for (let i = 0; i < docsAntigos.length; i += 400) {
+                            const batch = writeBatch(db);
+                            docsAntigos.slice(i, i + 400).forEach(d => batch.delete(d.ref));
+                            await batch.commit();
+                        }
+                    }
+                    for (let i = 0; i < registros.length; i += 400) {
+                        const batch = writeBatch(db);
+                        registros.slice(i, i + 400).forEach(item => {
+                            const novoDoc = doc(colRef);
+                            batch.set(novoDoc, item);
+                        });
+                        await batch.commit();
+                    }
+                    inputFile.value = "";
+                    lbl.innerText = `${registros.length} registro(s) salvos (${modo === "substituir" ? "lista substituída" : "incluídos na lista"}).`;
+                    lbl.style.display = "block";
+                    setTimeout(() => { lbl.style.display = "none"; }, 5000);
+                } catch (e) {
+                    alert("Erro ao importar CSV: " + e.message);
+                } finally {
+                    btn.disabled = false;
+                    btn.innerText = "Processar e Salvar CSV";
                 }
             };
-            imgPreload.src = urlAtual;
-        }
+            document.getElementById('btnExportarCsvFesta').onclick = () => {
+                if (participantesConsolidadosFesta.length === 0) {
+                    return alert("Nenhum participante registrado para exportar.");
+                }
+                const linhas = [
+                    ["Nome", "Matricula", "CPF", "Setor", "Acompanhante", "Instagram", "IPs", "Fotos Enviadas", "Vezes Marcado", "Total Participacoes", "Pessoas que Marcou"].join(";")
+                ];
+                participantesConsolidadosFesta.forEach(p => {
+                    const marcadosSet = new Set();
+                    p.fotosEnviadas.forEach(f => {
+                        (f.marcadosLista || []).forEach(m => marcadosSet.add(m.nome));
+                    });
+                    const cols = [
+                        `"${String(p.nome).replace(/"/g, '""')}"`,
+                        `"${String(p.matricula || "").replace(/"/g, '""')}"`,
+                        `"${String(p.cpf || "").replace(/"/g, '""')}"`,
+                        `"${String(p.setor || "Não informado").replace(/"/g, '""')}"`,
+                        `"${String(p.acompanhante || "").replace(/"/g, '""')}"`,
+                        `"${String(p.instagram || "").replace(/"/g, '""')}"`,
+                        `"${Array.from(p.ips).join(", ") || "-"}"`,
+                        p.fotosEnviadas.length,
+                        p.fotosOndeFoiMarcado.length,
+                        p.fotosEnviadas.length + p.fotosOndeFoiMarcado.length,
+                        `"${Array.from(marcadosSet).join(", ").replace(/"/g, '""')}"`
+                    ];
+                    linhas.push(cols.join(";"));
+                });
+                const blob = new Blob(["\uFEFF" + linhas.join("\n")], { type: "text/csv;charset=utf-8;" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `participantes_festa_fcv_${new Date().toISOString().slice(0, 10)}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            };
+            window.abrirFichaFotoFesta = function(id) {
+                const dados = fotosPorIdFesta[id];
+                if (!dados) return alert("Dados da foto não encontrados.");
+                const marcados = extrairMarcadosFesta(dados);
+                const matFmt = dados.matricula ? String(dados.matricula).trim() : "Não informado";
+                const cpfFmt = dados.cpf ? String(dados.cpf).trim() : "Não informado";
+                const acompFmt = (dados.acompanhante || dados.nome_acompanhante || "").trim() || "Não informado";
+                const pessoaConsolidada = participantesConsolidadosFesta.find(p => normalizarChaveTexto(p.nome) === normalizarChaveTexto(dados.nome));
+                const igFmt = extrairInstagramDados(dados) || (pessoaConsolidada && pessoaConsolidada.instagram) || "Não informado";
+                const ipFmt = dados.ip ? String(dados.ip).trim() : "Não registrado";
+                const setorFmt = dados.setor && dados.setor.trim() !== "" ? dados.setor.trim() : "Não informado";
+                const dataHoraFmt = formatarDataHoraFesta(dados);
+                const statusLabel = dados.status === 'aprovado' ? 'No Telão (Aprovada)' : (dados.status === 'excluido' ? 'Na Lixeira' : 'Aguardando Aprovação');
+                const statusCor = dados.status === 'aprovado' ? '#2ecc71' : (dados.status === 'excluido' ? '#e74c3c' : '#f1c40f');
+                let htmlMarcados = "";
+                if (marcados.length === 0) {
+                    htmlMarcados = `<div style="background:#1a1a2e; border:1px dashed rgba(255,255,255,0.12); padding:10px; border-radius:6px; font-size:11px; color:#7f8c8d;">Nenhuma pessoa marcada nesta foto.</div>`;
+                } else {
+                    htmlMarcados = `<div class="lista-marcados-ficha">`;
+                    marcados.forEach(m => {
+                        htmlMarcados += `
+                            <div class="item-marcado-ficha">
+                                <strong>${escapeHtml(m.nome)}</strong>
+                                <span>Marcado na foto</span>
+                            </div>`;
+                    });
+                    htmlMarcados += `</div>`;
+                }
+                document.getElementById('tituloFichaColaborador').innerText = "Ficha do Envio e Participante";
+                document.getElementById('conteudoFichaColaborador').innerHTML = `
+                    <div class="ficha-midia-row">
+                        <img src="${escapeHtml(dados.url_thumb || dados.url_imagem)}" onclick="abrirModal('${escapeHtml(dados.url_imagem)}')" title="Clique para ampliar">
+                        <div class="ficha-resumo-info">
+                            <h4>${escapeHtml(dados.nome || "Sem nome")}</h4>
+                            <p>Setor: <strong style="color:#fff;">${escapeHtml(setorFmt)}</strong></p>
+                            <p>Fila: <strong style="color:#fff;">#${dados.numeroFila || "-"}</strong></p>
+                            <p>Status: <strong style="color:${statusCor};">${statusLabel}</strong></p>
+                        </div>
+                    </div>
+                    <div class="ficha-grid-dados">
+                        <div class="ficha-campo">
+                            <label>Matrícula</label>
+                            <div class="ficha-campo-valor">
+                                <span style="color:#f1c40f;">${escapeHtml(matFmt)}</span>
+                            </div>
+                        </div>
+                        <div class="ficha-campo">
+                            <label>CPF</label>
+                            <div class="ficha-campo-valor">
+                                <span>${escapeHtml(cpfFmt)}</span>
+                            </div>
+                        </div>
+                        <div class="ficha-campo">
+                            <label>Instagram</label>
+                            <div class="ficha-campo-valor">
+                                <span style="color:#5dade2;">${escapeHtml(igFmt)}</span>
+                                <button type="button" class="btn-copiar-mini" onclick="copiarTextoFicha('${escapeHtml(igFmt)}', this)">Copiar</button>
+                            </div>
+                        </div>
+                        <div class="ficha-campo">
+                            <label>Acompanhante Cadastrado</label>
+                            <div class="ficha-campo-valor">
+                                <span style="color:#1abc9c;">${escapeHtml(acompFmt)}</span>
+                            </div>
+                        </div>
+                        <div class="ficha-campo">
+                            <label>Endereço IP</label>
+                            <div class="ficha-campo-valor">
+                                <span>${escapeHtml(ipFmt)}</span>
+                                <button type="button" class="btn-copiar-mini" onclick="copiarTextoFicha('${escapeHtml(ipFmt)}', this)">Copiar</button>
+                            </div>
+                        </div>
+                        <div class="ficha-campo">
+                            <label>Data e Hora do Envio</label>
+                            <div class="ficha-campo-valor"><span>${escapeHtml(dataHoraFmt)}</span></div>
+                        </div>
+                    </div>
+                    <div class="ficha-secao-titulo">
+                        <span>Quem ele marcou na foto</span>
+                        <span style="color:#1abc9c;">${marcados.length} marcado(s)</span>
+                    </div>
+                    ${htmlMarcados}
+                `;
+                document.getElementById('modalFichaColaborador').style.display = 'flex';
+            };
+            window.abrirFichaPorColaborador = function(chave) {
+                const p = participantesPorChaveFesta[chave];
+                if (!p) return alert("Ficha do participante não encontrada.");
+                const matFmt = p.matricula ? String(p.matricula).trim() : "Não informado";
+                const cpfFmt = p.cpf ? String(p.cpf).trim() : "Não informado";
+                const acompFmt = p.acompanhante ? String(p.acompanhante).trim() : "Não informado";
+                const igFmt = p.instagram ? formatarInstagram(p.instagram) : "Não informado";
+                const setorFmt = p.setor && p.setor.trim() !== "" ? p.setor.trim() : "Não informado";
+                const ipsFmt = Array.from(p.ips).join(", ") || "Não registrado";
+                let htmlEnviadas = "";
+                if (p.fotosEnviadas.length === 0) {
+                    htmlEnviadas = `<div style="background:#1a1a2e; border:1px dashed rgba(255,255,255,0.12); padding:9px; border-radius:6px; font-size:11px; color:#7f8c8d;">Não enviou foto própria (participou sendo marcado).</div>`;
+                } else {
+                    htmlEnviadas = `<div style="display:flex; flex-direction:column; gap:8px;">`;
+                    p.fotosEnviadas.forEach(f => {
+                        const nomesMarcados = (f.marcadosLista || []).map(m => m.nome).join(", ");
+                        htmlEnviadas += `
+                            <div style="display:flex; gap:10px; align-items:center; background:#1a1a2e; border:1px solid #0f3460; padding:8px; border-radius:8px;">
+                                <img src="${escapeHtml(f.url_thumb || f.url_imagem)}" onclick="abrirModal('${escapeHtml(f.url_imagem)}')" style="width:46px; height:58px; object-fit:cover; border-radius:5px; cursor:pointer; flex-shrink:0;">
+                                <div style="flex:1; overflow:hidden; font-size:11px;">
+                                    <div style="color:#fff; font-weight:700;">Fila #${f.numeroFila || "-"} • ${escapeHtml(formatarDataHoraFesta(f))}</div>
+                                    <div style="color:#95a5a6; font-size:10px;">IP: ${escapeHtml(f.ip || "-")}</div>
+                                    <div style="color:#1abc9c; font-size:10px; margin-top:2px;">Marcou: ${nomesMarcados ? escapeHtml(nomesMarcados) : "Ninguém"}</div>
+                                </div>
+                            </div>`;
+                    });
+                    htmlEnviadas += `</div>`;
+                }
+                let htmlMarcadoEm = "";
+                if (p.fotosOndeFoiMarcado.length === 0) {
+                    htmlMarcadoEm = `<div style="background:#1a1a2e; border:1px dashed rgba(255,255,255,0.12); padding:9px; border-radius:6px; font-size:11px; color:#7f8c8d;">Não foi marcado em fotos de outros participantes.</div>`;
+                } else {
+                    htmlMarcadoEm = `<div style="display:flex; flex-direction:column; gap:8px;">`;
+                    p.fotosOndeFoiMarcado.forEach(f => {
+                        htmlMarcadoEm += `
+                            <div style="display:flex; gap:10px; align-items:center; background:#1a1a2e; border:1px solid #0f3460; padding:8px; border-radius:8px;">
+                                <img src="${escapeHtml(f.url_thumb || f.url_imagem)}" onclick="abrirModal('${escapeHtml(f.url_imagem)}')" style="width:46px; height:58px; object-fit:cover; border-radius:5px; cursor:pointer; flex-shrink:0;">
+                                <div style="flex:1; overflow:hidden; font-size:11px;">
+                                    <div style="color:#fff; font-weight:700;">Enviada por: ${escapeHtml(f.nome || "Participante")}</div>
+                                    <div style="color:#bdc3c7; font-size:10px;">Setor: ${escapeHtml(f.setor || "Não informado")} • Fila #${f.numeroFila || "-"}</div>
+                                </div>
+                            </div>`;
+                    });
+                    htmlMarcadoEm += `</div>`;
+                }
+                document.getElementById('tituloFichaColaborador').innerText = "Histórico do Participante";
+                document.getElementById('conteudoFichaColaborador').innerHTML = `
+                    <div class="ficha-grid-dados">
+                        <div class="ficha-campo full">
+                            <label>Nome Completo</label>
+                            <div class="ficha-campo-valor"><span>${escapeHtml(p.nome)}</span></div>
+                        </div>
+                        <div class="ficha-campo">
+                            <label>Matrícula</label>
+                            <div class="ficha-campo-valor">
+                                <span style="color:#f1c40f;">${escapeHtml(matFmt)}</span>
+                            </div>
+                        </div>
+                        <div class="ficha-campo">
+                            <label>CPF</label>
+                            <div class="ficha-campo-valor">
+                                <span>${escapeHtml(cpfFmt)}</span>
+                            </div>
+                        </div>
+                        <div class="ficha-campo">
+                            <label>Instagram</label>
+                            <div class="ficha-campo-valor">
+                                <span style="color:#5dade2;">${escapeHtml(igFmt)}</span>
+                                <button type="button" class="btn-copiar-mini" onclick="copiarTextoFicha('${escapeHtml(igFmt)}', this)">Copiar</button>
+                            </div>
+                        </div>
+                        <div class="ficha-campo">
+                            <label>Acompanhante Cadastrado</label>
+                            <div class="ficha-campo-valor"><span style="color:#1abc9c;">${escapeHtml(acompFmt)}</span></div>
+                        </div>
+                        <div class="ficha-campo">
+                            <label>Setor</label>
+                            <div class="ficha-campo-valor"><span>${escapeHtml(setorFmt)}</span></div>
+                        </div>
+                        <div class="ficha-campo">
+                            <label>IP(s) Registrado(s)</label>
+                            <div class="ficha-campo-valor"><span>${escapeHtml(ipsFmt)}</span></div>
+                        </div>
+                    </div>
+                    <div class="ficha-secao-titulo">
+                        <span>Fotos Enviadas por Ele(a)</span>
+                        <span style="color:#2ecc71;">${p.fotosEnviadas.length}</span>
+                    </div>
+                    ${htmlEnviadas}
+                    <div class="ficha-secao-titulo">
+                        <span>Fotos Onde Foi Marcado(a)</span>
+                        <span style="color:#5dade2;">${p.fotosOndeFoiMarcado.length}</span>
+                    </div>
+                    ${htmlMarcadoEm}
+                `;
+                document.getElementById('modalFichaColaborador').style.display = 'flex';
+            };
+            const unsubModeracao = onSnapshot(doc(db, "config_festa", "moderacao"), (docSnap) => {
+                if(docSnap.exists()) chkModeracaoFesta.checked = docSnap.data().ativa !== false;
+                else chkModeracaoFesta.checked = true;
+            });
+            chkModeracaoFesta.onchange = async (e) => {
+                await setDoc(doc(db, "config_festa", "moderacao"), { ativa: e.target.checked }, { merge: true });
+            };
+            chkMascaraSemQr.onchange = async (e) => {
+                const ativaSemQr = e.target.checked;
+                await setDoc(doc(db, "config_festa", "visual"), {
+                    mascara_sem_qr: ativaSemQr,
+                    url_mascara_sem_qr: URL_MASCARA_SEM_QR,
+                    url_mascara_ativa: ativaSemQr ? URL_MASCARA_SEM_QR : ""
+                }, { merge: true });
+            };
+            const unsubTextos = onSnapshot(doc(db, "config_festa", "textos"), (docSnap) => {
+                if(docSnap.exists()){
+                    const d = docSnap.data();
+                    document.getElementById('inpTituloFesta').value = d.titulo || "";
+                    document.getElementById('inpSubtituloFesta').value = d.subtitulo || "";
+                    document.getElementById('inpAvisoFesta').value = d.aviso || "";
+                    document.getElementById('inpRamalFesta').value = d.ramal || "";
+                    document.getElementById('chkExibirRamal').checked = d.exibir_ramal !== false;
+                }
+            });
+            chkVideoLoopFesta.onchange = salvarEstadoVideoLoopFesta;
+            selectVideoLoopFesta.onchange = async () => {
+                if (chkVideoLoopFesta.checked) {
+                    await salvarEstadoVideoLoopFesta();
+                } else {
+                    const modo = selectVideoLoopFesta.value === 'institucional' ? 'institucional' : 'logos';
+                    await setDoc(doc(db, "config_festa", "visual"), {
+                        video_loop_modo: modo,
+                        video_loop_url: obterUrlVideoFesta(modo)
+                    }, { merge: true });
+                }
+            };
+
+            const unsubTempo = onSnapshot(doc(db, "config_festa", "visual"), (docSnap) => {
+                if (docSnap.exists()) {
+                    const d = docSnap.data();
+                    if (d.tempo_exibicao) selectTempoFesta.value = d.tempo_exibicao;
+                    if (d.tempo_mosaico) selectTempoMosaico.value = d.tempo_mosaico;
+                    chkMascaraSemQr.checked = d.mascara_sem_qr === true;
+                    chkVideoLoopFesta.checked = d.video_loop_ativo === true;
+                    if (d.video_loop_modo === 'institucional' || d.video_loop_modo === 'logos') {
+                        selectVideoLoopFesta.value = d.video_loop_modo;
+                    }
+                }
+            });
+            selectTempoFesta.onchange = async (e) => {
+                await setDoc(doc(db, "config_festa", "visual"), { tempo_exibicao: parseInt(e.target.value) }, { merge: true });
+            };
+            selectTempoMosaico.onchange = async (e) => {
+                await setDoc(doc(db, "config_festa", "visual"), { tempo_mosaico: parseInt(e.target.value) }, { merge: true });
+            };
+            document.getElementById('btnSalvarTextosFesta').onclick = async () => {
+                const btn = document.getElementById('btnSalvarTextosFesta');
+                btn.innerText = "Salvando...";
+                await setDoc(doc(db, "config_festa", "textos"), {
+                    titulo: document.getElementById('inpTituloFesta').value,
+                    subtitulo: document.getElementById('inpSubtituloFesta').value,
+                    aviso: document.getElementById('inpAvisoFesta').value,
+                    ramal: document.getElementById('inpRamalFesta').value,
+                    exibir_ramal: document.getElementById('chkExibirRamal').checked
+                }, { merge: true });
+                btn.innerText = "Salvar Textos";
+                const lbl = document.getElementById('lblStatusTextos');
+                lbl.style.display = 'block';
+                setTimeout(() => lbl.style.display = 'none', 3000);
+            };
+            const unsubConvidadosCsv = onSnapshot(collection(db, "convidados_festa"), (snapshot) => {
+                listaCsvFesta = [];
+                snapshot.forEach(docSnap => {
+                    listaCsvFesta.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                consolidarParticipantesFesta();
+            });
+            const renderizarCardFesta = (dados, id, statusCard) => {
+                fotosPorIdFesta[id] = { id, ...dados };
+                const urlImagem = dados.url_thumb || dados.url_imagem;
+                const numeroExibicao = dados.numeroFila ? dados.numeroFila : "-";
+                const setor = dados.setor ? dados.setor : "Sem setor";
+                const idInfo = dados.matricula
+                    ? `Mat.: ${dados.matricula}`
+                    : (dados.cpf ? `CPF: ${dados.cpf}` : (dados.tipo_participante === "acompanhante" ? "Acompanhante" : "Colaborador"));
+                const ipInfo = dados.ip ? `IP: ${dados.ip}` : "IP: -";
+                const marcados = extrairMarcadosFesta(dados);
+                const badgeMarcadosHtml = marcados.length > 0
+                    ? `<div class="badge-marcados-card" title="Marcou ${marcados.length} pessoa(s)">+${marcados.length} marc.</div>`
+                    : "";
+                let botoes = '';
+                if(statusCard === 'pendente') {
+                    botoes = `
+                        <button class="btn-ver" onclick="abrirModal('${escapeHtml(dados.url_imagem)}')">Ver</button>
+                        <button class="btn-dados" onclick="abrirFichaFotoFesta('${escapeHtml(id)}')">Dados</button>
+                        <button class="btn-aprovar" onclick="atualizarStatusFesta('${escapeHtml(id)}', 'aprovado')">Aprovar</button>
+                        <button class="btn-apagar" onclick="excluirFotoFesta('${escapeHtml(id)}')">Apagar</button>`;
+                } else if(statusCard === 'aprovado') {
+                    botoes = `
+                        <button class="btn-ver" onclick="abrirModal('${escapeHtml(dados.url_imagem)}')">Ver</button>
+                        <button class="btn-dados" onclick="abrirFichaFotoFesta('${escapeHtml(id)}')">Dados</button>
+                        <button class="btn-apagar" onclick="excluirFotoFesta('${escapeHtml(id)}')">Apagar</button>`;
+                } else if(statusCard === 'excluido') {
+                    botoes = `
+                        <button class="btn-dados" onclick="abrirFichaFotoFesta('${escapeHtml(id)}')">Dados</button>
+                        <button class="btn-restaurar" onclick="atualizarStatusFesta('${escapeHtml(id)}', 'pendente')">Restaurar</button>`;
+                }
+                const card = document.createElement('div'); card.className = 'card';
+                card.innerHTML = `
+                    <div>
+                        <div class="badge-numero">${escapeHtml(numeroExibicao)}</div>
+                        ${badgeMarcadosHtml}
+                        <img src="${escapeHtml(urlImagem)}" loading="lazy">
+                        <div class="nome" title="${escapeHtml(dados.nome)}">${escapeHtml(dados.nome)}</div>
+                        <div class="setor" title="${escapeHtml(setor)}">${escapeHtml(setor)}</div>
+                        <div class="cpf-usuario" title="${escapeHtml(idInfo)}">${escapeHtml(idInfo)}</div>
+                        <div class="ip-usuario" title="${escapeHtml(ipInfo)}">${escapeHtml(ipInfo)}</div>
+                    </div>
+                    <div class="btn-group">${botoes}</div>`;
+                return card;
+            };
+            const unsub1 = onSnapshot(query(collection(db, "fotos_festa"), where("status", "==", "pendente")), (snapshot) => {
+                listaPendentesFesta.innerHTML = ""; qtdPendentesFesta = snapshot.size; atualizarContadoresFesta(); fotosFestaPendentes = [];
+                if (snapshot.empty) { listaPendentesFesta.innerHTML = "<p class='vazio'>Nenhuma foto pendente.</p>"; } else {
+                    const array = [];
+                    snapshot.forEach(docSnap => { let d = { id: docSnap.id, ...docSnap.data() }; array.push(d); fotosFestaPendentes.push(d); });
+                    array.sort((a, b) => (a.numeroFila || 0) - (b.numeroFila || 0)); 
+                    array.forEach(dados => listaPendentesFesta.appendChild(renderizarCardFesta(dados, dados.id, 'pendente')));
+                }
+                atualizarVisualBotoesAprovarFesta();
+                calcularRankingFesta();
+                consolidarParticipantesFesta();
+                sincronizarContadorServidor("fotos_festa", [fotosFestaPendentes, fotosFestaAprovadas, fotosFestaExcluidas]);
+            });
+            const unsub2 = onSnapshot(query(collection(db, "fotos_festa"), where("status", "==", "aprovado")), (snapshot) => {
+                listaAprovadasFesta.innerHTML = ""; qtdAprovadasFesta = snapshot.size; atualizarContadoresFesta(); fotosFestaAprovadas = [];
+                if (snapshot.empty) { listaAprovadasFesta.innerHTML = "<p class='vazio'>Nenhuma foto na tela.</p>"; } else {
+                    const array = [];
+                    snapshot.forEach(docSnap => { let d = { id: docSnap.id, ...docSnap.data() }; array.push(d); fotosFestaAprovadas.push(d); });
+                    array.sort((a, b) => (b.numeroFila || 0) - (a.numeroFila || 0)); 
+                    array.forEach(dados => listaAprovadasFesta.appendChild(renderizarCardFesta(dados, dados.id, 'aprovado')));
+                }
+                calcularRankingFesta();
+                consolidarParticipantesFesta();
+                sincronizarContadorServidor("fotos_festa", [fotosFestaPendentes, fotosFestaAprovadas, fotosFestaExcluidas]);
+            });
+            const unsubLixeiraFesta = onSnapshot(query(collection(db, "fotos_festa"), where("status", "==", "excluido")), (snapshot) => {
+                listaLixeiraFesta.innerHTML = "";
+                fotosFestaExcluidas = [];
+                if (snapshot.empty) { listaLixeiraFesta.innerHTML = "<p class='vazio'>Lixeira vazia.</p>"; } else {
+                    const array = [];
+                    snapshot.forEach(docSnap => { let d = { id: docSnap.id, ...docSnap.data() }; array.push(d); fotosFestaExcluidas.push(d); });
+                    array.sort((a, b) => extrairTimestampMs(b) - extrairTimestampMs(a)); 
+                    array.forEach(dados => listaLixeiraFesta.appendChild(renderizarCardFesta(dados, dados.id, 'excluido')));
+                }
+                sincronizarContadorServidor("fotos_festa", [fotosFestaPendentes, fotosFestaAprovadas, fotosFestaExcluidas]);
+            });
+            inscricoesGlobais.push(unsub1, unsub2, unsubLixeiraFesta, unsubTextos, unsubTempo, unsubModeracao, unsubConvidadosCsv);
+            window.atualizarStatusFesta = async (id, status) => { 
+                if (status === 'aprovado' && bloqueioAprovacaoFesta) return; 
+                if (status === 'aprovado') {
+                    bloqueioAprovacaoFesta = true;
+                    atualizarVisualBotoesAprovarFesta();
+                    setTimeout(() => {
+                        bloqueioAprovacaoFesta = false;
+                        atualizarVisualBotoesAprovarFesta();
+                    }, 10000);
+                }
+                await updateDoc(doc(db, "fotos_festa", id), { status }); 
+            };
+            window.excluirFotoFesta = async (id) => { if(confirm("Enviar para a lixeira?")) await updateDoc(doc(db, "fotos_festa", id), { status: "excluido" }); };
+        };
+        window.iniciarBancoNormal = function() {
+            limparInscricoes();
+            const listaPendentes = document.getElementById('listaPendentes');
+            const listaAprovadas = document.getElementById('listaAprovadas');
+            const listaLixeiraNormal = document.getElementById('listaLixeiraNormal');
+            const listaComunicados = document.getElementById('listaComunicados');
+            const toggleClima = document.getElementById('toggleClima');
+            const toggleClimaPonto2 = document.getElementById('toggleClimaPonto2');
+            const toggleFotos = document.getElementById('toggleFotos');
+            const toggleModoFestaApp = document.getElementById('toggleModoFestaApp');
+            const selectTransicao = document.getElementById('selectTransicao');
+            const selectClimaManual = document.getElementById('selectClimaManual');
+            const un1 = onSnapshot(doc(db, "config_geral", "modo_app"), (docSnap) => {
+                if(docSnap.exists()) toggleModoFestaApp.checked = docSnap.data().evento_festa === true;
+            });
+            toggleModoFestaApp.onchange = async (e) => { await setDoc(doc(db, "config_geral", "modo_app"), { evento_festa: e.target.checked }, { merge: true }); };
+            const un2 = onSnapshot(doc(db, "controle_tv", "status_clima"), (docSnap) => {
+                if(docSnap.exists()) {
+                    toggleClima.checked = docSnap.data().mostrar_clima !== false;
+                    toggleClimaPonto2.checked = docSnap.data().mostrar_clima_ponto2 !== false;
+                    selectClimaManual.value = docSnap.data().clima_manual || docSnap.data().modo_clima || 'auto';
+                }
+            });
+            selectClimaManual.onchange = async (e) => { await setDoc(doc(db, "controle_tv", "status_clima"), { clima_manual: e.target.value, modo_clima: e.target.value }, { merge: true }); };
+            const un3 = onSnapshot(doc(db, "controle_tv", "status"), (docSnap) => {
+                if(docSnap.exists()) toggleFotos.checked = docSnap.data().mostrar_fotos;
+            });
+            const un4 = onSnapshot(doc(db, "controle_tv", "status_transicao"), (docSnap) => {
+                if(docSnap.exists() && docSnap.data().efeito) selectTransicao.value = docSnap.data().efeito;
+            });
+            const un5 = onSnapshot(doc(db, "controle_tv", "status_refeitorio"), (docSnap) => {
+                if(docSnap.exists() && docSnap.data().link_cardapio) document.getElementById('inputLinkCardapio').value = docSnap.data().link_cardapio;
+            });
+            document.getElementById('btnSalvarCardapio').onclick = async () => {
+                const link = document.getElementById('inputLinkCardapio').value.trim();
+                await setDoc(doc(db, "controle_tv", "status_refeitorio"), { link_cardapio: link, atualizado_em: Date.now() }, { merge: true });
+                alert("Link do cardápio atualizado na TV Refeitório!");
+            };
+            toggleClima.onchange = async (e) => { await setDoc(doc(db, "controle_tv", "status_clima"), { mostrar_clima: e.target.checked }, { merge: true }); };
+            toggleClimaPonto2.onchange = async (e) => { await setDoc(doc(db, "controle_tv", "status_clima"), { mostrar_clima_ponto2: e.target.checked }, { merge: true }); };
+            toggleFotos.onchange = async (e) => { await setDoc(doc(db, "controle_tv", "status"), { mostrar_fotos: e.target.checked }, { merge: true }); };
+            selectTransicao.onchange = async (e) => { await setDoc(doc(db, "controle_tv", "status_transicao"), { efeito: e.target.value }, { merge: true }); };
+            let bloqueioAprovacao = false;
+            let qtdPendentes = 0; let qtdAprovadas = 0;
+            let fotosGeralPendentes = []; let fotosGeralAprovadas = []; let fotosGeralExcluidas = [];
+            function atualizarContadores() {
+                document.getElementById('lblTotal').innerText = qtdPendentes + qtdAprovadas;
+                document.getElementById('lblPendentes').innerText = qtdPendentes;
+                document.getElementById('lblAprovadas').innerText = qtdAprovadas;
+            }
+            function calcularRanking() {
+                let contagem = {};
+                const todasAsFotos = [...fotosGeralPendentes, ...fotosGeralAprovadas];
+                todasAsFotos.forEach(foto => {
+                    let setorCru = foto.setor || "";
+                    if (setorCru.trim() === "") setorCru = "Não Informado";
+                    let setorNorm = setorCru.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, "");
+                    if (!contagem[setorNorm]) contagem[setorNorm] = { label: setorCru === "Não Informado" ? setorCru : setorCru.trim(), count: 0 };
+                    contagem[setorNorm].count++;
+                });
+                let ranking = Object.values(contagem).sort((a, b) => b.count - a.count);
+                const divRanking = document.getElementById('rankingSetores');
+                if (ranking.length === 0) return divRanking.innerHTML = "<span style='color:#7f8c8d; font-size:12px;'>Nenhum dado captado...</span>";
+                let html = "";
+                ranking.forEach(item => { html += `<span class="badge-setor">${escapeHtml(item.label)} <b>${item.count}</b></span>`; });
+                divRanking.innerHTML = html;
+            }
+            function atualizarVisualBotoesAprovar() {
+                const botoes = document.querySelectorAll('#secaoNormal .btn-aprovar');
+                botoes.forEach(btn => {
+                    if (bloqueioAprovacao) {
+                        btn.disabled = true; btn.style.backgroundColor = '#7f8c8d'; btn.style.cursor = 'not-allowed'; btn.innerText = "Aguarde...";
+                    } else {
+                        btn.disabled = false; btn.style.backgroundColor = ''; btn.style.cursor = 'pointer'; btn.innerText = "Aprovar";
+                    }
+                });
+            }
+            const renderizarCardNormal = (dados, id, statusCard) => {
+                const imagemLeve = dados.url_thumb ? dados.url_thumb : dados.url_imagem;
+                const numeroExibicao = dados.numeroFila ? dados.numeroFila : "-";
+                const setor = dados.setor ? dados.setor : "Sem setor";
+                const ipInfo = dados.ip ? `IP: ${dados.ip}` : "IP: -";
+                let botoes = '';
+                if(statusCard === 'pendente') {
+                    botoes = `<button class="btn-ver" onclick="abrirModal('${escapeHtml(dados.url_imagem)}', false)">Ver</button><button class="btn-aprovar" onclick="atualizarStatusNormal('${escapeHtml(id)}', 'aprovado')">Aprovar</button><button class="btn-apagar" onclick="excluirFotoNormal('${escapeHtml(id)}')">Apagar</button>`;
+                } else if(statusCard === 'aprovado') {
+                    botoes = `<button class="btn-ver" onclick="abrirModal('${escapeHtml(dados.url_imagem)}', false)">Ver</button><button class="btn-apagar" onclick="excluirFotoNormal('${escapeHtml(id)}')">Apagar</button>`;
+                } else if(statusCard === 'excluido') {
+                    botoes = `<button class="btn-restaurar" onclick="atualizarStatusNormal('${escapeHtml(id)}', 'pendente')">Restaurar</button>`;
+                }
+                const card = document.createElement('div'); card.className = 'card';
+                card.innerHTML = `<div class="badge-numero">${escapeHtml(numeroExibicao)}</div><img src="${escapeHtml(imagemLeve)}" loading="lazy"><div class="nome" title="${escapeHtml(dados.nome)}">${escapeHtml(dados.nome)}</div><div class="setor" title="${escapeHtml(setor)}">${escapeHtml(setor)}</div><div class="ip-usuario" title="${escapeHtml(ipInfo)}">${escapeHtml(ipInfo)}</div><div class="btn-group">${botoes}</div>`;
+                return card;
+            };
+            const un6 = onSnapshot(query(collection(db, "fotos_criancas"), where("status", "==", "pendente")), (snapshot) => {
+                listaPendentes.innerHTML = ""; qtdPendentes = snapshot.size; atualizarContadores(); fotosGeralPendentes = [];
+                if (snapshot.empty) { listaPendentes.innerHTML = "<p class='vazio'>Nenhuma foto pendente.</p>"; } else {
+                    let arrayPendentes = [];
+                    snapshot.forEach(docSnap => { let d = docSnap.data(); arrayPendentes.push({ id: docSnap.id, ...d }); fotosGeralPendentes.push(d); });
+                    arrayPendentes.sort((a, b) => (a.numeroFila || 0) - (b.numeroFila || 0));
+                    arrayPendentes.forEach(dados => listaPendentes.appendChild(renderizarCardNormal(dados, dados.id, 'pendente')));
+                }
+                atualizarVisualBotoesAprovar();
+                calcularRanking();
+                sincronizarContadorServidor("fotos_criancas", [fotosGeralPendentes, fotosGeralAprovadas, fotosGeralExcluidas]);
+            });
+            const un7 = onSnapshot(query(collection(db, "fotos_criancas"), where("status", "==", "aprovado")), (snapshot) => {
+                listaAprovadas.innerHTML = ""; qtdAprovadas = snapshot.size; atualizarContadores(); fotosGeralAprovadas = [];
+                if (snapshot.empty) { listaAprovadas.innerHTML = "<p class='vazio'>Galeria vazia.</p>"; } else {
+                    let arrayAprovadas = [];
+                    snapshot.forEach(docSnap => { let d = docSnap.data(); arrayAprovadas.push({ id: docSnap.id, ...d }); fotosGeralAprovadas.push(d); });
+                    arrayAprovadas.sort((a, b) => (b.numeroFila || 0) - (a.numeroFila || 0));
+                    arrayAprovadas.forEach(dados => listaAprovadas.appendChild(renderizarCardNormal(dados, dados.id, 'aprovado')));
+                }
+                calcularRanking();
+                sincronizarContadorServidor("fotos_criancas", [fotosGeralPendentes, fotosGeralAprovadas, fotosGeralExcluidas]);
+            });
+            const unsubLixeiraNormal = onSnapshot(query(collection(db, "fotos_criancas"), where("status", "==", "excluido")), (snapshot) => {
+                listaLixeiraNormal.innerHTML = "";
+                fotosGeralExcluidas = [];
+                if (snapshot.empty) { listaLixeiraNormal.innerHTML = "<p class='vazio'>Lixeira vazia.</p>"; } else {
+                    const array = [];
+                    snapshot.forEach(docSnap => { let d = docSnap.data(); array.push({ id: docSnap.id, ...d }); fotosGeralExcluidas.push(d); });
+                    array.sort((a, b) => extrairTimestampMs(b) - extrairTimestampMs(a)); 
+                    array.forEach(dados => listaLixeiraNormal.appendChild(renderizarCardNormal(dados, dados.id, 'excluido')));
+                }
+                sincronizarContadorServidor("fotos_criancas", [fotosGeralPendentes, fotosGeralAprovadas, fotosGeralExcluidas]);
+            });
+            window.atualizarStatusNormal = async (id, status) => { 
+                if (status === 'aprovado' && bloqueioAprovacao) return; 
+                if (status === 'aprovado') {
+                    bloqueioAprovacao = true;
+                    atualizarVisualBotoesAprovar();
+                    setTimeout(() => {
+                        bloqueioAprovacao = false;
+                        atualizarVisualBotoesAprovar();
+                    }, 10000);
+                }
+                await updateDoc(doc(db, "fotos_criancas", id), { status }); 
+            };
+            window.excluirFotoNormal = async (id) => { if(confirm("Enviar para a lixeira?")) await updateDoc(doc(db, "fotos_criancas", id), { status: "excluido" }); };
+            let arteSelecionada = null;
+            let acaoUpload = null; 
+            let comunicados_memoria = [];
+            let sortableComunicados = null;
+            document.getElementById('btnSelectComImg').onclick = () => { document.getElementById('inputComunicadoImg').click(); };
+            document.getElementById('inputComunicadoImg').onchange = (e) => {
+                if(e.target.files[0]) {
+                    arteSelecionada = e.target.files[0];
+                    document.getElementById('btnSelectComImg').innerText = "Arquivo Selecionado";
+                    document.getElementById('btnUploadComImg').style.display = "block";
+                }
+            };
+            document.getElementById('btnAddComTxt').onclick = () => {
+                const txt = document.getElementById('inputComunicadoTxt').value.trim();
+                if(!txt) return alert("Digite um recado primeiro.");
+                document.getElementById('confNome').value = txt.substring(0, 20) + "..."; 
+                document.getElementById('confInicio').value = "";
+                document.getElementById('confHoraInicio').value = "";
+                document.getElementById('confFim').value = "";
+                document.getElementById('confHoraFim').value = "";
+                document.getElementById('chkCorredor').checked = true;
+                document.getElementById('chkPonto2').checked = false;
+                document.getElementById('chkRefeitorio').checked = false;
+                document.getElementById('linhaTempo').style.display = 'block';
+                document.getElementById('confTempo').value = "15000";
+                acaoUpload = { tipo: 'texto', texto: txt };
+                document.getElementById('modalConfigCom').style.display = 'flex';
+            };
+            document.getElementById('btnUploadComImg').onclick = () => {
+                if(!arteSelecionada) return;
+                document.getElementById('confNome').value = arteSelecionada.name; 
+                document.getElementById('confInicio').value = "";
+                document.getElementById('confHoraInicio').value = "";
+                document.getElementById('confFim').value = "";
+                document.getElementById('confHoraFim').value = "";
+                document.getElementById('chkCorredor').checked = true;
+                document.getElementById('chkPonto2').checked = false;
+                document.getElementById('chkRefeitorio').checked = false;
+                if (arteSelecionada.type.startsWith('video/')) {
+                    document.getElementById('linhaTempo').style.display = 'none';
+                } else {
+                    document.getElementById('linhaTempo').style.display = 'block';
+                    document.getElementById('confTempo').value = "15000";
+                }
+                acaoUpload = { tipo: 'midia', file: arteSelecionada };
+                document.getElementById('modalConfigCom').style.display = 'flex';
+            };
+            document.getElementById('btnSalvarConfig').onclick = async () => {
+                const btn = document.getElementById('btnSalvarConfig');
+                const nome = document.getElementById('confNome').value.trim() || "Comunicado sem título";
+                const data_inicio = document.getElementById('confInicio').value;
+                const hora_inicio = document.getElementById('confHoraInicio').value;
+                const data_fim = document.getElementById('confFim').value;
+                const hora_fim = document.getElementById('confHoraFim').value;
+                const tempo_exibicao = parseInt(document.getElementById('confTempo').value) || 15000;
+                const ex_corr = document.getElementById('chkCorredor').checked;
+                const ex_ponto2 = document.getElementById('chkPonto2').checked;
+                const ex_ref = document.getElementById('chkRefeitorio').checked;
+                const timestamp = Date.now(); 
+                btn.innerText = "A processar..."; btn.disabled = true;
+                try {
+                    if(acaoUpload.tipo === 'editar') {
+                        await updateDoc(doc(db, "comunicados_criancas", acaoUpload.id), {
+                            nome: nome, data_inicio: data_inicio, hora_inicio: hora_inicio, data_fim: data_fim, hora_fim: hora_fim, tempo_exibicao: tempo_exibicao, exibir_corredor: ex_corr, exibir_ponto2: ex_ponto2, exibir_refeitorio: ex_ref
+                        });
+                    } else if(acaoUpload.tipo === 'texto') {
+                        await addDoc(collection(db, "comunicados_criancas"), {
+                            tipo: 'texto', texto: acaoUpload.texto, nome: nome, data_inicio: data_inicio, hora_inicio: hora_inicio, data_fim: data_fim, hora_fim: hora_fim, tempo_exibicao: tempo_exibicao,
+                            ativo: true, ordem: timestamp, timestamp: serverTimestamp(), exibir_corredor: ex_corr, exibir_ponto2: ex_ponto2, exibir_refeitorio: ex_ref
+                        });
+                        document.getElementById('inputComunicadoTxt').value = "";
+                    } else if(acaoUpload.tipo === 'midia') {
+                        if (acaoUpload.file.type.startsWith('video/')) {
+                            const formData = new FormData();
+                            formData.append("file", acaoUpload.file);
+                            const res = await fetch(WORKER_UPLOAD_URL, { method: 'POST', body: formData });
+                            const dados = await res.json();
+                            if (!res.ok || !dados.ok || !dados.url) throw new Error(dados.error || "Falha no upload do vídeo");
+                            await addDoc(collection(db, "comunicados_criancas"), {
+                                tipo: 'video', url_video: dados.url, nome: nome, data_inicio: data_inicio, hora_inicio: hora_inicio, data_fim: data_fim, hora_fim: hora_fim, tempo_exibicao: tempo_exibicao,
+                                ativo: true, ordem: timestamp, timestamp: serverTimestamp(), exibir_corredor: ex_corr, exibir_ponto2: ex_ponto2, exibir_refeitorio: ex_ref
+                            });
+                        } else {
+                            const formData = new FormData(); formData.append("image", acaoUpload.file);
+                            const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, { method: 'POST', body: formData });
+                            const dados = await res.json();
+                            await addDoc(collection(db, "comunicados_criancas"), {
+                                tipo: 'imagem', url_imagem: dados.data.url, url_thumb: dados.data.thumb.url, nome: nome, data_inicio: data_inicio, hora_inicio: hora_inicio, data_fim: data_fim, hora_fim: hora_fim, tempo_exibicao: tempo_exibicao,
+                                ativo: true, ordem: timestamp, timestamp: serverTimestamp(), exibir_corredor: ex_corr, exibir_ponto2: ex_ponto2, exibir_refeitorio: ex_ref
+                            });
+                        }
+                        document.getElementById('btnSelectComImg').innerText = "Escolher Arquivo";
+                        document.getElementById('btnUploadComImg').style.display = "none";
+                        arteSelecionada = null;
+                    }
+                    document.getElementById('modalConfigCom').style.display = 'none';
+                } catch(e) {
+                    alert("Erro ao enviar: " + e.message);
+                } finally {
+                    btn.innerText = "Salvar e Concluir"; btn.disabled = false;
+                }
+            };
+            function verificarExpiradoAdmin(dados) {
+                const agora = new Date();
+                const hojeISO = agora.toLocaleDateString('en-CA');
+                const horaAtual = agora.toTimeString().slice(0, 5);
+                if (dados.data_fim) {
+                    const hFim = dados.hora_fim || "23:59";
+                    if (hojeISO > dados.data_fim) return true;
+                    if (hojeISO === dados.data_fim && horaAtual > hFim) return true;
+                } else if (dados.hora_fim) {
+                    if (horaAtual > dados.hora_fim) return true;
+                }
+                return false;
+            }
+            const un8 = onSnapshot(collection(db, "comunicados_criancas"), (snapshot) => {
+                listaComunicados.innerHTML = "";
+                comunicados_memoria = [];
+                snapshot.forEach(docSnap => comunicados_memoria.push({ id: docSnap.id, ...docSnap.data() }));
+                comunicados_memoria.sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
+                comunicados_memoria.forEach(dados => {
+                    if (dados.ativo !== false && verificarExpiradoAdmin(dados)) {
+                        dados.ativo = false;
+                        updateDoc(doc(db, "comunicados_criancas", dados.id), { ativo: false }).catch(e => console.log(e));
+                    }
+                });
+                if (sortableComunicados) {
+                    sortableComunicados.destroy();
+                    sortableComunicados = null;
+                }
+                if(comunicados_memoria.length === 0) return listaComunicados.innerHTML = "<p class='vazio' style='text-align:center;'>Nenhum comunicado ativo.</p>";
+                comunicados_memoria.forEach(dados => {
+                    const div = document.createElement('div'); div.className = 'item-comunicado'; div.setAttribute('data-id', dados.id);
+                    let midiaHtml = "";
+                    if(dados.tipo === 'video' || dados.url_video) { midiaHtml = `<div class="item-com-img" onclick="abrirModal('${escapeHtml(dados.url_video)}', true)" style="display:flex; justify-content:center; align-items:center;"><svg width="15" height="15" stroke="#fff" viewBox="0 0 24 24" fill="none"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg></div>`; } else if(dados.tipo === 'imagem' || dados.url_imagem) { midiaHtml = `<img src="${escapeHtml(dados.url_thumb || dados.url_imagem)}" class="item-com-img" onclick="abrirModal('${escapeHtml(dados.url_imagem)}', false)">`; } else { midiaHtml = `<div class="item-com-img" style="background:#3498db; display:flex; justify-content:center; align-items:center;"><svg width="15" height="15" stroke="#fff" viewBox="0 0 24 24" fill="none"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></div>`; }
+                    const fmtDataHora = (d, h) => {
+                        let s = d ? d.split('-').reverse().join('/') : '';
+                        if (h) s += (s ? ' às ' : '') + h;
+                        return s;
+                    };
+                    const iniStr = fmtDataHora(dados.data_inicio, dados.hora_inicio);
+                    const fimStr = fmtDataHora(dados.data_fim, dados.hora_fim);
+                    let periodo = "Sempre visível";
+                    if (iniStr && fimStr) periodo = `${iniStr} a ${fimStr}`;
+                    else if (iniStr) periodo = `A partir de ${iniStr}`;
+                    else if (fimStr) periodo = `Até ${fimStr}`;
+                    let badgesLocais = "";
+                    if(dados.exibir_ponto2 === true) badgesLocais += '<span style="background:#e67e22; color:white; padding:2px 6px; border-radius:4px; font-size:9px; margin-right:4px;">Ponto 2</span>';
+                    if(dados.exibir_refeitorio === true) badgesLocais += '<span style="background:#8e44ad; color:white; padding:2px 6px; border-radius:4px; font-size:9px; margin-right:4px;">Refeitório</span>';
+                    const ativoChecked = dados.ativo !== false ? 'checked' : ''; 
+                    div.innerHTML = `<div style="display:flex; align-items:center; flex:1; gap:10px; overflow:hidden;"><span class="drag-handle" title="Arrastar para reordenar">☰</span>${midiaHtml}<div class="info-com"><strong>${escapeHtml(dados.nome || 'Comunicado Antigo')}</strong><div style="margin-top:2px;">${badgesLocais}<span>${escapeHtml(periodo)}</span></div></div></div><div class="acoes-com"><label class="ios-switch ios-switch-sm" title="Ligar/Desligar na TV"><input type="checkbox" onchange="alterarAtivoComNormal('${escapeHtml(dados.id)}', this.checked)" ${ativoChecked}><span class="slider"></span></label><button class="btn-editar-com" onclick="prepararEdicaoNormal('${escapeHtml(dados.id)}')">Editar</button><button class="btn-remover-com" onclick="excluirComunicadoNormal('${escapeHtml(dados.id)}')">Excluir</button></div>`;
+                    listaComunicados.appendChild(div);
+                });
+                sortableComunicados = new Sortable(listaComunicados, {
+                    animation: 150, handle: '.drag-handle',
+                    onEnd: async function () {
+                        const items = document.querySelectorAll('.item-comunicado'); const promessas = [];
+                        items.forEach((item, index) => { const id = item.getAttribute('data-id'); promessas.push(updateDoc(doc(db, "comunicados_criancas", id), { ordem: index })); });
+                        await Promise.all(promessas);
+                    }
+                });
+            });
+            window.alterarAtivoComNormal = async (id, estado) => { await updateDoc(doc(db, "comunicados_criancas", id), { ativo: estado }); };
+            window.prepararEdicaoNormal = (id) => {
+                const com = comunicados_memoria.find(c => c.id === id);
+                if(!com) return;
+                document.getElementById('confNome').value = com.nome || '';
+                document.getElementById('confInicio').value = com.data_inicio || '';
+                document.getElementById('confHoraInicio').value = com.hora_inicio || '';
+                document.getElementById('confFim').value = com.data_fim || '';
+                document.getElementById('confHoraFim').value = com.hora_fim || '';
+                document.getElementById('chkCorredor').checked = com.exibir_corredor !== false;
+                document.getElementById('chkPonto2').checked = com.exibir_ponto2 === true;
+                document.getElementById('chkRefeitorio').checked = com.exibir_refeitorio === true;
+                if (com.tipo === 'video') { document.getElementById('linhaTempo').style.display = 'none'; } else { document.getElementById('linhaTempo').style.display = 'block'; document.getElementById('confTempo').value = com.tempo_exibicao ? com.tempo_exibicao : '15000'; }
+                acaoUpload = { tipo: 'editar', id: id };
+                document.getElementById('modalConfigCom').style.display = 'flex';
+            };
+            window.excluirComunicadoNormal = async (id) => { if(confirm("Apagar comunicado?")) await deleteDoc(doc(db, "comunicados_criancas", id)); };
+            inscricoesGlobais.push(un1, un2, un3, un4, un5, un6, un7, un8, unsubLixeiraNormal);
+        };
 </script>
 </body>
 </html>
