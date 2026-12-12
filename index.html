@@ -236,13 +236,13 @@
         import { getFirestore, collection, serverTimestamp, doc, onSnapshot, runTransaction, getDocs } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
         const firebaseConfig = {
-  apiKey: "AIzaSyAIIkptfVOF6csCkH6wI0jQyJT6qVtNzPg",
-  authDomain: "tv-fcv-backup.firebaseapp.com",
-  projectId: "tv-fcv-backup",
-  storageBucket: "tv-fcv-backup.firebasestorage.app",
-  messagingSenderId: "200796560902",
-  appId: "1:200796560902:web:016d533920354001232d87"
-};
+            apiKey: "AIzaSyAIIkptfVOF6csCkH6wI0jQyJT6qVtNzPg",
+            authDomain: "tv-fcv-backup.firebaseapp.com",
+            projectId: "tv-fcv-backup",
+            storageBucket: "tv-fcv-backup.firebasestorage.app",
+            messagingSenderId: "200796560902",
+            appId: "1:200796560902:web:016d533920354001232d87"
+        };
 
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
@@ -272,21 +272,21 @@
 
         function limparNomeExibicao(nome) {
             return String(nome || "")
-                .replace(/�/g, "")
+                .replace(//g, "")
                 .replace(/\s+/g, " ")
                 .trim();
         }
 
         function normalizarChaveSemCorrupcao(txt) {
             return normalizarTexto(txt)
-                .replace(/�/g, "")
+                .replace(//g, "")
                 .replace(/[^a-z0-9\s]/g, "")
                 .replace(/\s+/g, " ")
                 .trim();
         }
 
         function temCaractereCorrompido(txt) {
-            return String(txt || "").includes("�");
+            return String(txt || "").includes("");
         }
 
         function construirListaIndexada(listaBruta) {
@@ -308,8 +308,6 @@
                 const tipo = (tipoBruto === "a" || tipoBruto === "acompanhante") ? "acompanhante" : "colaborador";
                 const acompanhanteDe = limparNomeExibicao(p.acompanhante_de || p.colaborador_vinculado || p.titular || "");
 
-                // Unifica por matrícula quando existir (ex: mesmo colaborador com nome corrompido no CSV)
-                // ou pelo nome normalizado sem caracteres corrompidos
                 const chave = (tipo === "colaborador" && matriculaNorm)
                     ? `colab_mat_${matriculaNorm}`
                     : `${tipo}_${nomeNorm}`;
@@ -329,14 +327,12 @@
                 } else {
                     const existente = mapaUnicos.get(chave);
 
-                    // Prefere sempre o nome sem caractere corrompido () e bem acentuado
                     if ((existente._corrompido && !corrompido) || (!existente._corrompido && !corrompido && nome.length > existente.nome.length)) {
                         existente.nome = nome;
                         existente.nomeNorm = nomeNorm;
                         existente._corrompido = corrompido;
                     }
 
-                    // Prefere setor sem caractere corrompido ou preenche se estiver vazio
                     if ((!existente.setor && setor) || (temCaractereCorrompido(existente.setor) && setor && !temCaractereCorrompido(setor))) {
                         existente.setor = setor;
                     }
@@ -357,7 +353,6 @@
                 .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
         }
 
-        // Inicia imediatamente com o fallback local para resposta instantânea
         participantesIndexados = construirListaIndexada(BASE_PARTICIPANTES);
 
         async function sincronizarParticipantesFirestore() {
@@ -383,7 +378,6 @@
                         });
                     }
 
-                    // Se o documento do colaborador trouxer o nome do acompanhante em campo separado, indexa também
                     const nomeAcomp = String(d.acompanhante || d.nome_acompanhante || "").trim();
                     if (nomeAcomp && normalizarTexto(nomeAcomp) !== "nao" && normalizarTexto(nomeAcomp) !== "não" && nomeAcomp !== "-") {
                         listaFirestore.push({
@@ -397,7 +391,6 @@
                 });
 
                 if (listaFirestore.length > 0) {
-                    // Prioriza os dados atualizados do Firestore e mantém o BASE_PARTICIPANTES como backup complementar
                     participantesIndexados = construirListaIndexada([...listaFirestore, ...BASE_PARTICIPANTES]);
                 }
             } catch (erro) {
@@ -487,7 +480,7 @@
         }
 
         let arquivoSelecionado = null;
-        let modoFestaAtivo = false;
+        let modoFestaAtivo = true;
         let moderacaoAtiva = true;
         let mascaraSemQrAtiva = false;
         let urlMascaraSemQrConfig = URL_MASCARA_SEM_QR_PADRAO;
@@ -731,7 +724,8 @@
         });
 
         onSnapshot(doc(db, "config_geral", "modo_app"), (configDoc) => {
-            if (configDoc.exists() && configDoc.data().evento_festa) {
+            const ativarFesta = !configDoc.exists() || configDoc.data().evento_festa !== false;
+            if (ativarFesta) {
                 modoFestaAtivo = true;
                 configurarVisualFesta();
 
