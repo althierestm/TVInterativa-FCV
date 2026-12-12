@@ -886,9 +886,11 @@
             return campos;
         }
         function parsearCsvConvidados(textoCsv) {
-            const limpo = String(textoCsv || "").replace(/^\uFEFF/, "").trim();
+            const limpo = String(textoCsv || "").replace(/^﻿/, "").trim();
             if (!limpo) return [];
-            const linhas = limpo.split(/\r?\n/).filter(l => l.trim() !== "");
+            const linhas = limpo.split(/
+?
+/).filter(l => l.trim() !== "");
             if (linhas.length === 0) return [];
             const primeiraLinha = linhas[0];
             const sep = (primeiraLinha.split(";").length - 1) >= (primeiraLinha.split(",").length - 1) ? ";" : ",";
@@ -908,38 +910,130 @@
             const temCabecalho = colNorm.some(k =>
                 k.includes("nome") || k.includes("colaborador") || k.includes("convidado") ||
                 k.includes("matricula") || k.includes("cpf") || k.includes("setor") ||
-                k.includes("acompanhante") || k.includes("instagram") || k.includes("arroba") || k.includes("ig")
+                k.includes("acompanhante") || k.includes("instagram") || k.includes("arroba") || k.includes("ig") ||
+                k.includes("confirmacao") || k.includes("presenca") || k.includes("data")
             );
             const idxNome = acharIndice(["nome completo", "nome", "colaborador", "convidado", "funcionario", "participante"], 0);
-            const idxMatricula = acharIndice(["matricula", "mat", "registro"], 1);
-            const idxCpf = acharIndice(["cpf", "documento"], 2);
-            const idxSetor = acharIndice(["setor", "departamento", "area", "unidade"], 3);
-            const idxAcompanhante = acharIndice(["acompanhante", "nome do acompanhante", "nome acompanhante", "conjuge", "convidado_extra", "parceiro", "acompanhante_nome"], 4);
+            const idxDataConfirmacao = acharIndice(["confirmacao", "presenca", "data_confirmacao", "confirmou", "data", "carimbo"], -1);
+            const idxCpf = acharIndice(["cpf", "documento"], -1);
+            const idxMatricula = acharIndice(["matricula", "mat", "registro"], -1);
+            const idxSetor = acharIndice(["setor", "departamento", "area", "unidade"], -1);
+            const idxAcompanhante = acharIndice(["acompanhante", "nome do acompanhante", "nome acompanhante", "conjuge", "convidado_extra", "parceiro", "acompanhante_nome"], -1);
             const idxInstagram = acharIndice(["instagram", "arroba", "ig", "rede_social", "social"], -1);
             const inicioDados = temCabecalho ? 1 : 0;
-            const pareceCpf = (v) => {
+
+            const ehDataHora = (v) => {
                 const s = String(v || "").trim();
+                return /^\d{1,2}\/\d{1,2}(\/\d{2,4})?(\s+\d{1,2}:\d{2}(:\d{2})?)?$/.test(s) ||
+                       /^\d{4}-\d{2}-\d{2}/.test(s);
+            };
+            const ehCpf = (v) => {
+                const s = String(v || "").trim();
+                if (ehDataHora(s)) return false;
                 const dig = s.replace(/\D/g, "");
                 return dig.length >= 10 && dig.length <= 14 && !/[a-zA-Z]/.test(s);
             };
-            const pareceNome = (v) => {
+            const ehMatriculaOuSetorCurto = (v) => {
                 const s = String(v || "").trim();
-                return s.length > 0 && /[a-zA-ZÀ-ÿ]/.test(s);
+                if (!s || ehDataHora(s) || ehCpf(s)) return false;
+                const dig = s.replace(/\D/g, "");
+                return dig.length >= 2 && dig.length <= 8 && !/[a-zA-ZÀ-ÿ]{3,}/.test(s);
             };
+            const ehNomePessoa = (v) => {
+                const s = String(v || "").trim();
+                if (!s || ehDataHora(s) || ehCpf(s)) return false;
+                return /[a-zA-ZÀ-ÿ]/.test(s) && s.includes(" ");
+            };
+            const ehInstagramValor = (v) => {
+                const s = String(v || "").trim();
+                return s.startsWith("@") || /instagram\.com/i.test(s);
+            };
+
             const registros = [];
             for (let i = inicioDados; i < linhas.length; i++) {
                 const cols = parsearCsvLinha(linhas[i], sep);
                 const nome = (cols[idxNome] || "").trim();
-                const matricula = (cols[idxMatricula] || "").trim();
-                let cpf = (cols[idxCpf] || "").trim();
-                const setor = (cols[idxSetor] || "").trim();
-                let acompanhante = (cols[idxAcompanhante] || "").trim();
-                if (pareceNome(cpf) && (pareceCpf(acompanhante) || !acompanhante)) {
-                    const tmp = cpf;
-                    cpf = acompanhante;
-                    acompanhante = tmp;
+                let dataConfirmacao = idxDataConfirmacao !== -1 ? (cols[idxDataConfirmacao] || "").trim() : "";
+                let cpf = idxCpf !== -1 ? (cols[idxCpf] || "").trim() : "";
+                let matricula = idxMatricula !== -1 ? (cols[idxMatricula] || "").trim() : "";
+                let setor = idxSetor !== -1 ? (cols[idxSetor] || "").trim() : "";
+                let acompanhante = idxAcompanhante !== -1 ? (cols[idxAcompanhante] || "").trim() : "";
+                let instagram = idxInstagram !== -1 ? (cols[idxInstagram] || "").trim() : "";
+
+                if (!temCabecalho) {
+                    const extras = cols.filter((_, idx) => idx !== idxNome);
+                    const usadas = new Set();
+                    extras.forEach((val, idx) => {
+                        if (!dataConfirmacao && ehDataHora(val)) {
+                            dataConfirmacao = val;
+                            usadas.add(idx);
+                        }
+                    });
+                    extras.forEach((val, idx) => {
+                        if (usadas.has(idx)) return;
+                        if (!cpf && ehCpf(val)) {
+                            cpf = val;
+                            usadas.add(idx);
+                        }
+                    });
+                    extras.forEach((val, idx) => {
+                        if (usadas.has(idx)) return;
+                        if (!matricula && ehMatriculaOuSetorCurto(val)) {
+                            matricula = val;
+                            usadas.add(idx);
+                        }
+                    });
+                    extras.forEach((val, idx) => {
+                        if (usadas.has(idx)) return;
+                        if (!instagram && ehInstagramValor(val)) {
+                            instagram = val;
+                            usadas.add(idx);
+                        }
+                    });
+                    const nomesRestantes = extras.filter((val, idx) => !usadas.has(idx) && ehNomePessoa(val));
+                    if (nomesRestantes.length > 0 && !acompanhante) {
+                        acompanhante = nomesRestantes[nomesRestantes.length - 1];
+                    }
+                    const outrosRestantes = extras.filter((val, idx) => !usadas.has(idx) && val && val !== acompanhante);
+                    if (!setor && outrosRestantes.length > 0) {
+                        setor = outrosRestantes[0];
+                    }
+                } else {
+                    if (ehDataHora(matricula)) {
+                        if (!dataConfirmacao) dataConfirmacao = matricula;
+                        matricula = "";
+                    }
+                    if (ehDataHora(cpf)) {
+                        if (!dataConfirmacao) dataConfirmacao = cpf;
+                        cpf = "";
+                    }
+                    if (ehDataHora(setor)) {
+                        if (!dataConfirmacao) dataConfirmacao = setor;
+                        setor = "";
+                    }
+                    if (ehDataHora(acompanhante)) {
+                        if (!dataConfirmacao) dataConfirmacao = acompanhante;
+                        acompanhante = "";
+                    }
+                    if (ehCpf(matricula) && !cpf) {
+                        cpf = matricula;
+                        matricula = "";
+                    }
+                    if (ehNomePessoa(cpf) && !acompanhante) {
+                        acompanhante = cpf;
+                        cpf = "";
+                    }
+                    if (ehNomePessoa(matricula) && !acompanhante) {
+                        acompanhante = matricula;
+                        matricula = "";
+                    }
+                    if (ehMatriculaOuSetorCurto(setor) && !matricula) {
+                        matricula = setor;
+                        setor = "";
+                    }
                 }
-                const instagram = idxInstagram !== -1 ? formatarInstagram(cols[idxInstagram] || "") : "";
+
+                const instagramFmt = formatarInstagram(instagram);
                 if (!nome && !matricula && !cpf) continue;
                 registros.push({
                     nome: nome || "Convidado sem nome",
@@ -947,8 +1041,9 @@
                     cpf,
                     setor,
                     acompanhante,
-                    instagram,
-                    chave_busca: normalizarChaveTexto(`${nome} ${matricula} ${cpf} ${setor} ${acompanhante} ${instagram}`),
+                    data_confirmacao: dataConfirmacao,
+                    instagram: instagramFmt,
+                    chave_busca: normalizarChaveTexto(`${nome} ${matricula} ${cpf} ${setor} ${acompanhante} ${dataConfirmacao} ${instagramFmt}`),
                     atualizado_em: serverTimestamp()
                 });
             }
@@ -1130,17 +1225,50 @@
                 const indiceCsvPorNome = {};
                 const indiceCsvPorMatricula = {};
                 const indiceCsvPorCpf = {};
+                const ehDataHoraItem = (v) => {
+                    const s = String(v || "").trim();
+                    return /^\d{1,2}\/\d{1,2}(\/\d{2,4})?(\s+\d{1,2}:\d{2}(:\d{2})?)?$/.test(s) || /^\d{4}-\d{2}-\d{2}/.test(s);
+                };
+                const ehCpfItem = (v) => {
+                    const s = String(v || "").trim();
+                    if (ehDataHoraItem(s)) return false;
+                    const dig = s.replace(/\D/g, "");
+                    return dig.length >= 10 && dig.length <= 14 && !/[a-zA-Z]/.test(s);
+                };
+                const ehMatriculaItem = (v) => {
+                    const s = String(v || "").trim();
+                    if (!s || ehDataHoraItem(s) || ehCpfItem(s)) return false;
+                    const dig = s.replace(/\D/g, "");
+                    return dig.length >= 2 && dig.length <= 8 && !/[a-zA-ZÀ-ÿ]{3,}/.test(s);
+                };
+                const ehNomeItem = (v) => {
+                    const s = String(v || "").trim();
+                    if (!s || ehDataHoraItem(s) || ehCpfItem(s)) return false;
+                    return /[a-zA-ZÀ-ÿ]/.test(s) && s.includes(" ");
+                };
                 const normalizarItemCsv = (raw) => {
                     const item = { ...raw };
-                    const c = String(item.cpf || "").trim();
-                    const a = String(item.acompanhante || "").trim();
-                    const cEhNome = c.length > 0 && /[a-zA-ZÀ-ÿ]/.test(c);
-                    const aDig = a.replace(/\D/g, "");
-                    const aEhCpf = aDig.length >= 10 && aDig.length <= 14 && !/[a-zA-Z]/.test(a);
-                    if (cEhNome && (aEhCpf || !a)) {
-                        item.cpf = a;
-                        item.acompanhante = c;
-                    }
+                    let m = String(item.matricula || "").trim();
+                    let c = String(item.cpf || "").trim();
+                    let s = String(item.setor || "").trim();
+                    let a = String(item.acompanhante || "").trim();
+                    let d = String(item.data_confirmacao || "").trim();
+
+                    if (ehDataHoraItem(m)) { if (!d) d = m; m = ""; }
+                    if (ehDataHoraItem(c)) { if (!d) d = c; c = ""; }
+                    if (ehDataHoraItem(s)) { if (!d) d = s; s = ""; }
+                    if (ehDataHoraItem(a)) { if (!d) d = a; a = ""; }
+
+                    if (ehCpfItem(m) && !c) { c = m; m = ""; }
+                    if (ehNomeItem(c) && !a) { a = c; c = ""; }
+                    if (ehNomeItem(m) && !a) { a = m; m = ""; }
+                    if (ehMatriculaItem(s) && !m) { m = s; s = ""; }
+
+                    item.matricula = m;
+                    item.cpf = c;
+                    item.setor = s;
+                    item.acompanhante = a;
+                    item.data_confirmacao = d;
                     return item;
                 };
                 const listaCsvNormalizada = listaCsvFesta.map(normalizarItemCsv);
