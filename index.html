@@ -180,6 +180,14 @@
         const URL_MOLDURA_TARDEZINHA = "IMG%20Tardezinha/Mascara%20Tardezinha.png";
         const URL_MASCARA_SEM_QR_PADRAO = "https://raw.githubusercontent.com/althierestm/TVInterativa-FCV/main/IMG%20Tardezinha/Mascara%20Tardezinha%20sem%20qr%20code.png";
 
+        function formatarInstagram(valor) {
+            const limpo = String(valor || "")
+                .trim()
+                .replace(/\s+/g, "")
+                .replace(/^@+/, "");
+            return limpo ? `@${limpo}` : "";
+        }
+
         let ipDispositivo = "";
         async function obterIpRapido(timeoutMs = 1500) {
             if (ipDispositivo) return ipDispositivo;
