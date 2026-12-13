@@ -183,7 +183,7 @@
             <div class="lista-sugestoes" id="listaSugestoesQuemNaFoto"></div>
         </div>
 
-        <div class="obs" id="textoObs">Nome e setor podem ser exibidos no painel de LED.</div>
+        <div class="obs" id="textoObs">Nome, setor e @ do Instagram (se informado) podem ser exibidos no painel de LED.</div>
         
         <div class="botoes-acao">
             <button type="button" class="btn-acao" id="btnCamera">Abrir Câmera</button>
@@ -558,10 +558,10 @@
             if (ativar) {
                 selectSetores.style.display = 'none';
                 selectSetores.value = '';
-                textoObs.innerText = "Acompanhante identificado — não é necessário escolher setor.";
+                textoObs.innerText = "Acompanhante identificado — não é necessário escolher setor. Nome e @ (se informado) podem aparecer no painel.";
             } else {
                 selectSetores.style.display = 'block';
-                textoObs.innerText = "Nome e setor podem ser exibidos no painel de LED.";
+                textoObs.innerText = "Nome, setor e @ do Instagram (se informado) podem ser exibidos no painel de LED.";
             }
         }
 
