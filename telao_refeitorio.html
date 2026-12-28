@@ -24,7 +24,7 @@
         .tv-scale-box { width: 1920px; height: 1080px; position: absolute; top: 50%; left: 50%; transform-origin: center center; background-color: #000; }
         #btnFullscreen { position: fixed; top: 20px; right: 20px; z-index: 99999; background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.5); padding: 10px 15px; border-radius: 8px; cursor: pointer; font-family: 'Montserrat', sans-serif; font-weight: 600; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: 0.3s; }
         #btnFullscreen:hover { background: rgba(255,255,255,0.4); }
-        #btnInstalarPWA { position: fixed; top: 20px; right: 140px; z-index: 99999; background: rgba(46, 204, 113, 0.35); color: white; border: 1px solid rgba(46, 204, 113, 0.8); padding: 10px 15px; border-radius: 8px; cursor: pointer; font-family: 'Montserrat', sans-serif; font-weight: 600; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: 0.3s; }
+        #btnInstalarPWA { position: fixed; top: 20px; right: 140px; z-index: 99999; background: rgba(46, 204, 113, 0.35); color: white; border: 1px solid rgba(46, 204, 113, 0.8); padding: 10px 15px; border-radius: 8px; cursor: pointer; font-family: 'Montserrat', sans-serif; font-weight: 600; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(113px); transition: 0.3s; }
         #btnInstalarPWA:hover { background: rgba(46, 204, 113, 0.6); }
         .marca-dagua { position: absolute; top: 25px; right: 40px; width: 200px; opacity: 0.7; z-index: 9990; pointer-events: none; }
         #relogioTV { position: absolute; bottom: 40px; right: 40px; background: rgba(255, 255, 255, 0.5); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.4); box-shadow: 0 4px 15px rgba(0,0,0,0.3); border-radius: 12px; color: #224387; padding: 10px 25px; text-align: center; font-size: 32px; font-weight: 700; letter-spacing: 2px; z-index: 9990; pointer-events: none; }
@@ -48,9 +48,12 @@
         #barraProgresso { height: 100%; width: 0%; background: linear-gradient(to right, #2894f9, #002061); }
         #iframeCardapio { width: 100%; height: 100%; border: none; background: #ffffff; display: none; }
         #imgCardapio { width: 100%; height: 100%; object-fit: contain; background: #000000; display: none; }
+        #modoCorujaOverlay { position: fixed; inset: 0; width: 100vw; height: 100vh; background: #000000; z-index: 2147483647; display: none; pointer-events: none; }
     </style>
 </head>
 <body data-transicao="fade">
+
+    <div id="modoCorujaOverlay" aria-hidden="true"></div>
 
     <audio id="radioFCV" src="https://stm17.srvstm.com:6944/stream" preload="none" crossorigin="anonymous"></audio>
 
@@ -59,7 +62,6 @@
 
     <div id="viewportWrapper">
         <div class="tv-scale-box" id="tvScaleBox">
-            
             <img src="MKTFCV.png" class="marca-dagua" alt="MKT FCV">
             <div id="relogioTV">--:--</div>
 
@@ -90,7 +92,6 @@
             </div>
 
             <div id="barraProgressoContainer"><div id="barraProgresso"></div></div>
-
         </div>
     </div>
 
@@ -120,6 +121,7 @@
                     if (!isNaN(serverUtc)) {
                         offsetServidorMs = serverUtc - Date.now();
                         atualizarRelogio();
+                        avaliarModoCoruja();
                         return;
                     }
                 }
@@ -132,6 +134,7 @@
                     if (!isNaN(serverUtc)) {
                         offsetServidorMs = serverUtc - Date.now();
                         atualizarRelogio();
+                        avaliarModoCoruja();
                     }
                 }
             } catch (e) {}
@@ -161,6 +164,65 @@
         let eventoInstalacaoPWA = null;
         const btnInstalarPWA = document.getElementById('btnInstalarPWA');
         const btnFullscreen = document.getElementById('btnFullscreen');
+        const modoCorujaOverlay = document.getElementById('modoCorujaOverlay');
+        const videoPainel = document.getElementById('videoPainel');
+
+        let configCoruja = { modo: 'auto', ativo: null };
+        let corujaLigadoAtual = false;
+        let timerCarregamento = null;
+        let timerExibicao = null;
+
+        function aplicarEstadoCoruja(ligar) {
+            if (ligar === corujaLigadoAtual) return;
+            corujaLigadoAtual = ligar;
+
+            if (ligar) {
+                modoCorujaOverlay.style.display = 'block';
+                clearTimeout(timerCarregamento);
+                clearTimeout(timerExibicao);
+                if (!videoPainel.paused) videoPainel.pause();
+            } else {
+                modoCorujaOverlay.style.display = 'none';
+                if (camadaVideo.classList.contains('visivel') && videoPainel.src) {
+                    videoPainel.play().catch(() => {});
+                }
+                if (loopRodando) decidirProximo();
+            }
+        }
+
+        function avaliarModoCoruja() {
+            const modo = (configCoruja.modo || 'auto').toString().toLowerCase();
+            let deveApagar = false;
+
+            if (modo === 'on' || modo === 'ligado' || modo === 'forcado_on' || configCoruja.ativo === true) {
+                deveApagar = true;
+            } else if (modo === 'off' || modo === 'desligado' || modo === 'forcado_off' || configCoruja.ativo === false) {
+                deveApagar = false;
+            } else {
+                const h = getAgoraBrasilia().hora;
+                deveApagar = (h >= 0 && h < 6);
+            }
+
+            aplicarEstadoCoruja(deveApagar);
+        }
+
+        onSnapshot(doc(db, "controle_tv", "modo_coruja"), (docSnap) => {
+            if (docSnap.exists()) {
+                const d = docSnap.data() || {};
+                configCoruja = {
+                    modo: d.modo ?? 'auto',
+                    ativo: typeof d.ativo === 'boolean' ? d.ativo : null
+                };
+            } else {
+                configCoruja = { modo: 'auto', ativo: null };
+            }
+            avaliarModoCoruja();
+        }, () => {
+            configCoruja = { modo: 'auto', ativo: null };
+            avaliarModoCoruja();
+        });
+
+        setInterval(avaliarModoCoruja, 15000);
 
         if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
             btnInstalarPWA.style.display = 'none';
@@ -196,7 +258,7 @@
             radio.play().catch(e => console.log(e));
             if (!document.fullscreenElement) {
                 document.documentElement.requestFullscreen().catch(err => console.log(err));
-                btnFullscreen.style.display = 'none'; 
+                btnFullscreen.style.display = 'none';
             }
         });
 
@@ -234,7 +296,7 @@
             scaleBox.style.transform = `translate(-50%, -50%) scale(${scaleX}, ${scaleY})`;
         }
         window.addEventListener('resize', ajustarEscala);
-        ajustarEscala(); 
+        ajustarEscala();
 
         function atualizarRelogio() {
             document.getElementById('relogioTV').innerText = getAgoraBrasilia().horaAtual;
@@ -248,7 +310,6 @@
         const camadaImagem1 = document.getElementById('camadaImagem1');
         const camadaImagem2 = document.getElementById('camadaImagem2');
         const camadaVideo = document.getElementById('camadaVideo');
-        const videoPainel = document.getElementById('videoPainel');
         const camadaTexto = document.getElementById('camadaTexto');
         const textoDoComunicado = document.getElementById('textoDoComunicado');
         const aguardando = document.getElementById('aguardando');
@@ -258,11 +319,9 @@
         let comunicadosAtivos = [];
         let indexCom = -1;
         let loopRodando = false;
-        let proximaAcao = 'CARDAPIO'; 
+        let proximaAcao = 'CARDAPIO';
         let linkCardapio = "http://fcvconnect/fcvnow/cardapio/semana";
 
-        let timerCarregamento = null;
-        let timerExibicao = null;
         let dataUltimoRefresh = null;
         let toggleImgLayer = 1;
 
@@ -478,6 +537,8 @@
             videoPainel.onloadedmetadata = null;
             videoPainel.onerror = null;
 
+            if (corujaLigadoAtual) return;
+
             filtrarComunicadosAtivos();
 
             let temComs = comunicadosAtivos.length > 0;
@@ -489,7 +550,7 @@
             } else if (proximaAcao === 'COMS') {
                 if (temComs) {
                     renderizarComunicado();
-                    if (indexCom === comunicadosAtivos.length - 1) { 
+                    if (indexCom === comunicadosAtivos.length - 1) {
                         proximaAcao = 'CARDAPIO';
                     } else {
                         proximaAcao = 'COMS';
@@ -503,8 +564,8 @@
 
         function renderizarCardapio() {
             transitarPara(camadaCardapio);
-            animarBarra(25000); 
-            timerExibicao = setTimeout(decidirProximo, 25000); 
+            animarBarra(25000);
+            timerExibicao = setTimeout(decidirProximo, 25000);
         }
 
         function obterTempoValido(tempoRaw) {
@@ -515,7 +576,7 @@
         function renderizarComunicado() {
             indexCom = (indexCom + 1) >= comunicadosAtivos.length ? 0 : (indexCom + 1);
             const com = comunicadosAtivos[indexCom];
-            
+
             let tempoTextoArte = obterTempoValido(com.tempo_exibicao);
 
             if (com.tipo === 'video' || com.url_video) {
@@ -539,56 +600,56 @@
                     videoPainel.onerror = null;
                     decidirProximo();
                 }, 10000);
-                
+
                 videoPainel.onloadedmetadata = function() {
                     clearTimeout(timerCarregamento);
                     videoPainel.onloadedmetadata = null;
                     let duracao = videoPainel.duration * 1000;
                     if (!duracao || isNaN(duracao) || duracao === Infinity) duracao = 15000;
-                    
+
                     transitarPara(camadaVideo);
-                    videoPainel.play().catch(e => console.log(e));
-                    
-                    animarBarra(duracao); 
+                    if (!corujaLigadoAtual) videoPainel.play().catch(e => console.log(e));
+
+                    animarBarra(duracao);
                     timerExibicao = setTimeout(() => {
                         videoPainel.onerror = null;
-                        decidirProximo(); 
+                        decidirProximo();
                     }, duracao);
                 };
-                
+
                 videoPainel.onerror = () => {
                     clearTimeout(timerCarregamento);
                     videoPainel.onloadedmetadata = null;
                     videoPainel.onerror = null;
                     setTimeout(decidirProximo, 1000);
                 };
-                
-            } else if (com.tipo === 'imagem' || com.url_imagem) { 
+
+            } else if (com.tipo === 'imagem' || com.url_imagem) {
                 toggleImgLayer = toggleImgLayer === 1 ? 2 : 1;
                 const camadaAtual = toggleImgLayer === 1 ? camadaImagem1 : camadaImagem2;
                 const imgAtual = document.getElementById('imgPainel' + toggleImgLayer);
                 const urlImagemFresca = adicionarCacheBuster(com.url_imagem || com.url_thumb);
-                
+
                 let imgPreload = new Image();
-                timerCarregamento = setTimeout(() => { imgPreload = null; decidirProximo(); }, 8000); 
+                timerCarregamento = setTimeout(() => { imgPreload = null; decidirProximo(); }, 8000);
 
                 imgPreload.onload = () => {
                     clearTimeout(timerCarregamento);
-                    imgAtual.classList.add('modo-arte'); 
+                    imgAtual.classList.add('modo-arte');
                     imgAtual.src = urlImagemFresca;
-                    
+
                     transitarPara(camadaAtual);
-                    animarBarra(tempoTextoArte); 
+                    animarBarra(tempoTextoArte);
                     timerExibicao = setTimeout(() => { decidirProximo(); }, tempoTextoArte);
                     imgPreload = null;
                 };
                 imgPreload.onerror = () => { clearTimeout(timerCarregamento); imgPreload = null; setTimeout(decidirProximo, 1000); };
                 imgPreload.src = urlImagemFresca;
-            } else { 
+            } else {
                 textoDoComunicado.innerText = com.texto;
                 transitarPara(camadaTexto);
-                animarBarra(tempoTextoArte); 
-                timerExibicao = setTimeout(decidirProximo, tempoTextoArte); 
+                animarBarra(tempoTextoArte);
+                timerExibicao = setTimeout(decidirProximo, tempoTextoArte);
             }
         }
     </script>
