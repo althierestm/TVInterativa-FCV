@@ -83,6 +83,16 @@
         .text-left { text-align: left; }
         .text-left h3 { margin: 0; font-size: 14px; color: #fff; font-weight: 600; border: none; }
         .text-left p { margin: 4px 0 0 0; font-size: 10px; color: #bdc3c7; }
+
+        .coruja-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+        .coruja-btn-group { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+        .btn-coruja { background: #2c3e50; color: #ecf0f1; border: 1px solid #7f8c8d; padding: 7px 10px; border-radius: 6px; font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        .btn-coruja:hover { background: #3d566e; }
+        .btn-coruja.ativo-auto { background: #f39c12; color: #000; border-color: #f39c12; }
+        .btn-coruja.ativo-on { background: #2ecc71; color: #000; border-color: #2ecc71; }
+        .btn-coruja.ativo-off { background: #e74c3c; color: #fff; border-color: #e74c3c; }
+        .coruja-status-txt { font-size: 10px; color: #bdc3c7; font-weight: 600; }
+
         .ios-switch { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
         .ios-switch input { opacity: 0; width: 0; height: 0; }
         .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #7f8c8d; transition: .4s; border-radius: 34px; }
@@ -617,6 +627,20 @@
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                 Controles Especiais das TV´s
             </h2>
+            <div class="glass-panel" id="painelModoCoruja">
+                <div class="text-left">
+                    <h3>Modo Coruja (OLED #000000 • Rádio Ativa)</h3>
+                    <p>Controle <code>controle_tv/modo_coruja</code>. Automático ativa entre 00h e 06h (BRT) sem cortar a rádio.</p>
+                </div>
+                <div class="coruja-controls">
+                    <div class="coruja-btn-group">
+                        <button type="button" class="btn-coruja" id="btnCorujaAuto">Auto (00h–06h)</button>
+                        <button type="button" class="btn-coruja" id="btnCorujaOn">Forçar Ligado</button>
+                        <button type="button" class="btn-coruja" id="btnCorujaOff">Forçar Desligado</button>
+                    </div>
+                    <span class="coruja-status-txt" id="lblStatusCoruja">BRT --:--:-- • Carregando...</span>
+                </div>
+            </div>
             <div class="glass-panel">
                 <div class="text-left">
                     <h3>Ativar MODO FESTA para Colaboradores</h3>
@@ -1881,6 +1905,57 @@
             const toggleModoFestaApp = document.getElementById('toggleModoFestaApp');
             const selectTransicao = document.getElementById('selectTransicao');
             const selectClimaManual = document.getElementById('selectClimaManual');
+            const btnCorujaAuto = document.getElementById('btnCorujaAuto');
+            const btnCorujaOn = document.getElementById('btnCorujaOn');
+            const btnCorujaOff = document.getElementById('btnCorujaOff');
+            const lblStatusCoruja = document.getElementById('lblStatusCoruja');
+            let modoCorujaAtual = 'auto';
+
+            function renderizarStatusCoruja() {
+                const brt = new Date(Date.now() - 3 * 3600 * 1000);
+                const h = brt.getUTCHours();
+                const m = String(brt.getUTCMinutes()).padStart(2, '0');
+                const s = String(brt.getUTCSeconds()).padStart(2, '0');
+                const naJanela = h >= 0 && h < 6;
+                const efetivo = modoCorujaAtual === 'forcar_ligado'
+                    ? true
+                    : (modoCorujaAtual === 'forcar_desligado' ? false : naJanela);
+
+                btnCorujaAuto.classList.toggle('ativo-auto', modoCorujaAtual === 'auto');
+                btnCorujaOn.classList.toggle('ativo-on', modoCorujaAtual === 'forcar_ligado');
+                btnCorujaOff.classList.toggle('ativo-off', modoCorujaAtual === 'forcar_desligado');
+
+                const estadoStr = efetivo ? 'OLED #000000 (Rádio ativa)' : 'Exibição normal';
+                lblStatusCoruja.textContent = `BRT ${String(h).padStart(2, '0')}:${m}:${s} • Modo: ${modoCorujaAtual} • ${estadoStr}`;
+            }
+
+            async function salvarModoCoruja(modo, ativo) {
+                await setDoc(doc(db, "controle_tv", "modo_coruja"), {
+                    modo,
+                    ativo,
+                    atualizado_em: serverTimestamp()
+                }, { merge: true });
+            }
+
+            btnCorujaAuto.onclick = () => salvarModoCoruja('auto', null);
+            btnCorujaOn.onclick = () => salvarModoCoruja('forcar_ligado', true);
+            btnCorujaOff.onclick = () => salvarModoCoruja('forcar_desligado', false);
+
+            const unCoruja = onSnapshot(doc(db, "controle_tv", "modo_coruja"), (docSnap) => {
+                if (docSnap.exists()) {
+                    const d = docSnap.data();
+                    if (d.modo === 'forcar_ligado' || d.ativo === true) modoCorujaAtual = 'forcar_ligado';
+                    else if (d.modo === 'forcar_desligado' || d.ativo === false) modoCorujaAtual = 'forcar_desligado';
+                    else modoCorujaAtual = 'auto';
+                } else {
+                    modoCorujaAtual = 'auto';
+                }
+                renderizarStatusCoruja();
+            });
+            const timerCoruja = setInterval(renderizarStatusCoruja, 1000);
+            inscricoesGlobais.push(() => clearInterval(timerCoruja));
+            renderizarStatusCoruja();
+
             const un1 = onSnapshot(doc(db, "config_geral", "modo_app"), (docSnap) => {
                 if(docSnap.exists()) toggleModoFestaApp.checked = docSnap.data().evento_festa === true;
             });
@@ -2233,7 +2308,7 @@
                 document.getElementById('modalConfigCom').style.display = 'flex';
             };
             window.excluirComunicadoNormal = async (id) => { if(confirm("Apagar comunicado?")) await deleteDoc(doc(db, "comunicados_criancas", id)); };
-            inscricoesGlobais.push(un1, un2, un3, un4, un5, un6, un7, un8, unsubLixeiraNormal);
+            inscricoesGlobais.push(unCoruja, un1, un2, un3, un4, un5, un6, un7, un8, unsubLixeiraNormal);
         };
     </script>
 </body>
