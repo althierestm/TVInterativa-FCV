@@ -629,10 +629,15 @@
             </div>
             <div class="glass-panel">
                 <div class="text-left" style="width: 100%;">
-                    <h3>Link do Cardápio</h3>
-                    <p>O que aparece como padrão no refeitório (link de página ou link direto da foto).</p>
-                    <input type="text" id="inputLinkCardapio" placeholder="http://fcvconnect/fcvnow/cardapio/semana" style="width: 100%; padding: 8px; margin-top: 8px; border-radius: 6px; border: 1px solid #7f8c8d; background: #2c3e50; color: white; box-sizing: border-box;">
-                    <button id="btnSalvarCardapio" style="background: #2ecc71; color: white; border: none; padding: 8px 15px; border-radius: 4px; margin-top: 5px; font-weight: bold; cursor: pointer; font-size: 11px;">Atualizar Link</button>
+                    <h3>Cardápio do Refeitório</h3>
+                    <p>Envie uma imagem (PNG, JPG ou WEBP) para o ImgBB ou mantenha o link direto/página.</p>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+                        <input type="file" id="inputArquivoCardapio" accept="image/png,image/jpeg,image/webp,image/*" style="display:none;">
+                        <button type="button" id="btnSelecionarCardapio" style="background: #8e44ad; color: white; border: none; padding: 8px 14px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 11px; font-family: 'Montserrat', sans-serif;">Enviar Arquivo (ImgBB)</button>
+                        <span id="lblArquivoCardapio" style="font-size: 11px; color: #bdc3c7; align-self: center;">Nenhum arquivo escolhido</span>
+                    </div>
+                    <input type="text" id="inputLinkCardapio" placeholder="http://fcvconnect/fcvnow/cardapio/semana" style="width: 100%; padding: 8px; margin-top: 10px; border-radius: 6px; border: 1px solid #7f8c8d; background: #2c3e50; color: white; box-sizing: border-box;">
+                    <button type="button" id="btnSalvarCardapio" style="background: #2ecc71; color: white; border: none; padding: 8px 15px; border-radius: 4px; margin-top: 8px; font-weight: bold; cursor: pointer; font-size: 11px; font-family: 'Montserrat', sans-serif;">Atualizar Link</button>
                 </div>
             </div>
             <div class="glass-panel">
@@ -1894,9 +1899,53 @@
             const un4 = onSnapshot(doc(db, "controle_tv", "status_transicao"), (docSnap) => {
                 if(docSnap.exists() && docSnap.data().efeito) selectTransicao.value = docSnap.data().efeito;
             });
+            const inputArquivoCardapio = document.getElementById('inputArquivoCardapio');
+            const btnSelecionarCardapio = document.getElementById('btnSelecionarCardapio');
+            const lblArquivoCardapio = document.getElementById('lblArquivoCardapio');
             const un5 = onSnapshot(doc(db, "controle_tv", "status_refeitorio"), (docSnap) => {
                 if(docSnap.exists() && docSnap.data().link_cardapio) document.getElementById('inputLinkCardapio').value = docSnap.data().link_cardapio;
             });
+            btnSelecionarCardapio.onclick = () => inputArquivoCardapio.click();
+            inputArquivoCardapio.onchange = async (e) => {
+                const arquivo = e.target.files && e.target.files[0];
+                if (!arquivo) return;
+                if (!arquivo.type.startsWith('image/')) {
+                    alert("O ImgBB aceita apenas imagens (PNG, JPG ou WEBP). Para PDF, use um link.");
+                    inputArquivoCardapio.value = "";
+                    return;
+                }
+                btnSelecionarCardapio.disabled = true;
+                btnSelecionarCardapio.innerText = "Enviando...";
+                lblArquivoCardapio.innerText = arquivo.name;
+                try {
+                    const formData = new FormData();
+                    formData.append("image", arquivo);
+                    const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, { method: 'POST', body: formData });
+                    const dados = await res.json();
+                    if (!res.ok || !dados.success || !dados.data || !dados.data.url) {
+                        throw new Error((dados.error && dados.error.message) || "Falha no upload para o ImgBB");
+                    }
+                    const urlImagem = dados.data.url;
+                    const urlThumb = (dados.data.thumb && dados.data.thumb.url) || urlImagem;
+                    document.getElementById('inputLinkCardapio').value = urlImagem;
+                    await setDoc(doc(db, "controle_tv", "status_refeitorio"), {
+                        link_cardapio: urlImagem,
+                        url_cardapio: urlImagem,
+                        thumb_cardapio: urlThumb,
+                        tipo_cardapio: "imagem",
+                        atualizado_em: Date.now()
+                    }, { merge: true });
+                    lblArquivoCardapio.innerText = `Enviado: ${arquivo.name}`;
+                    alert("Cardápio enviado ao ImgBB e atualizado na TV Refeitório!");
+                } catch (err) {
+                    alert("Erro ao enviar cardápio: " + err.message);
+                    lblArquivoCardapio.innerText = "Falha no envio";
+                } finally {
+                    btnSelecionarCardapio.disabled = false;
+                    btnSelecionarCardapio.innerText = "Enviar Arquivo (ImgBB)";
+                    inputArquivoCardapio.value = "";
+                }
+            };
             document.getElementById('btnSalvarCardapio').onclick = async () => {
                 const link = document.getElementById('inputLinkCardapio').value.trim();
                 await setDoc(doc(db, "controle_tv", "status_refeitorio"), { link_cardapio: link, atualizado_em: Date.now() }, { merge: true });
